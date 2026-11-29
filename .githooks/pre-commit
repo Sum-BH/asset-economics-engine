@@ -1,0 +1,21 @@
+#!/bin/sh
+# Thin wrapper -- the real check lives in scripts/check_vocab.py so it's
+# testable and readable as ordinary Python, not buried in a shell script.
+set -e
+root="$(git rev-parse --show-toplevel)"
+
+# Windows ships a "python"/"python3" App Execution Alias that just opens
+# the Microsoft Store if no real interpreter is installed under that name
+# -- try the `py` launcher first since it reliably finds a real install.
+if command -v py >/dev/null 2>&1; then
+  PY=py
+elif command -v python3 >/dev/null 2>&1; then
+  PY=python3
+elif command -v python >/dev/null 2>&1; then
+  PY=python
+else
+  echo "pre-commit hook: no python interpreter found on PATH" >&2
+  exit 1
+fi
+
+"$PY" "$root/scripts/check_vocab.py"

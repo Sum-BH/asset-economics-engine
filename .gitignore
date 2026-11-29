@@ -5,6 +5,7 @@ env/
 *env/
 .env
 .env.*
+!.env.example
 
 # Python
 __pycache__/
@@ -16,6 +17,7 @@ dist/
 
 # Jupyter
 .ipynb_checkpoints/
+*.ipynb
 
 # ML artifacts
 models/
