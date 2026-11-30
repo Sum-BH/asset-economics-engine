@@ -1,0 +1,144 @@
+# Asset Economics Engine — Agent Brief
+
+> Read this file first, every session. Single source of truth for how to
+> work in this repo. Do not modify it without explicit instruction.
+
+---
+
+## What this project is
+
+A reliability-economics engine that turns asset condition data into a capital allocation
+decision, with an explicit, auditable cost of getting that decision wrong:
+
+**survive → cost → simulate → optimize → explain**
+
+Built on one public dataset only — no proprietary plant data. AEE is one of three
+independent repos in a portfolio series — see `docs/series/SERIES.md`. The full problem
+framing, dataset scope, and "cost of being wrong" definition are in
+`00_charter/README.md`; the one locked modelling decision so far is
+`docs/adr/001-survival-model-care-to-compare.md`.
+
+---
+
+## Repo layout
+
+```
+asset-economics-engine/
+├── pyproject.toml           # single project (not yet a uv workspace — see Environment)
+├── 00_charter/               # problem framing, scope, decision definition (P0 — done)
+├── 01_reliability_baseline/  # survival/reliability modelling (lifelines) — not started
+├── 02_cost_modelling/        # failure/repair/downtime cost structures — not started
+├── 03_monte_carlo/           # Monte Carlo fleet failure/cost simulation — not started
+├── 04_optimisation/          # capital allocation optimisation (OR-Tools CP-SAT) — not started
+├── 05_agent_reporting/       # LangGraph agent explaining the recommendation — not started
+├── docs/
+│   ├── adr/                  # 001 (survival model), 005 (LLM abstraction); 002-004 reserved
+│   ├── series/                # SERIES.md, byte-identical across all three repos
+│   ├── DATA.md, LIMITATIONS.md
+└── scripts/check_vocab.py     # pre-commit hook target, byte-identical across all three repos
+```
+
+Hard caps for this engine (narrower than AIP, by design — each project in the series is
+narrower than the last): **2 packages, 14 notebooks** once phase 1+ actually starts. Not
+yet introduced — there is no `src/` package and no notebook in this checkout, because no
+phase past 00_charter has started implementation. Do not scaffold phase 1+ code ahead of
+an explicit instruction to start that phase (see Standing rules).
+
+---
+
+## Hardware
+
+| Machine | Role | GPU | RAM |
+|---|---|---|---|
+| Desktop | Primary compute | RTX 4060 Ti 16GB | 64GB DDR5 |
+| ASUS TUF A15 | Secondary / reduced mode | RTX 3050 4GB | 16GB |
+
+Phases 0-2 (charter, reliability baseline, cost modelling) are laptop-portable, CPU only.
+Monte Carlo / optimisation (3-4) benefit from the desktop's Numba-accelerated throughput
+but don't require a GPU. Agent reporting (5) needs only a local LLM endpoint, not a GPU on
+this machine specifically (see below).
+
+**Never hardcode an LLM runtime.** No `langchain-ollama`, no `ollama` import, no
+provider-specific client anywhere — see `docs/adr/005-llm-provider-abstraction.md`. All LLM
+calls go through either a local OpenAI-compatible endpoint or raw HTTP with a deterministic
+fallback (`.env.example`'s `AEE_LLM_*` variables). Model choice is configuration, never
+code. `README.md`'s mention of "Ollama (Qwen 2.5 14B Q4)" names the reference model used to
+validate the pipeline locally, not a pinned runtime.
+
+---
+
+## Environment — shared venv, never `uv sync`
+
+This repo shares one venv (`aip_aee_sie_venv/`) with `asset-intelligence-platform` (where
+it lives) and `sensor-integrity-engine`, reached by relative path via `start.ps1`.
+**Install with `uv pip install`, never `uv sync`** — `uv sync` would prune the other two
+repos' installed packages from the shared environment every time it ran.
+
+As of this checkout, `pyproject.toml` declares the full dependency stack this engine will
+eventually need (mirroring AIP's Stage 2 scaffolding — declaring ahead of time, not
+installing ahead of time), but **no dependency has actually been installed into the shared
+venv yet, and there is no installable package** — `01_reliability_baseline` is where that
+starts. Don't claim a tested environment state here that doesn't exist; when phase 1
+actually begins, install its dependencies with `uv pip install <package>` (or `-e .` once
+a `[build-system]` and a real package exist) and record the result honestly in this file
+and `plan.md`, the same way AIP's `CLAUDE.md`/`plan.md` do.
+
+`start.ps1` exports `UV_PROJECT_ENVIRONMENT` before activating the shared venv — without
+it, `uv run`/`uv pip install` would silently create a separate `.venv` here instead of
+using the shared one (same failure mode documented in AIP's `CLAUDE.md`).
+
+---
+
+## Standing rules — never break these
+
+1. **Nothing is done** without: green test run (or an honestly documented reason it
+   couldn't run) + updated `plan.md` entry + a measured figure in `NUMBERS.md` once one
+   exists to measure (not yet — no phase has run).
+2. **No proprietary data.** CARE to Compare (see `docs/DATA.md`) or synthetic data only.
+3. **Generic vocabulary only.** No employer names, no terms from the banned list in
+   `scripts/check_vocab.py` anywhere in code, docs, comments, or commit messages. The
+   pre-commit hook (`.githooks/pre-commit` → `scripts/check_vocab.py`) enforces this
+   automatically.
+4. **Scope guardrail: work only on the current phase.** `00_charter` is done; don't add
+   `01_reliability_baseline`+ code without an explicit instruction to start that phase —
+   this program's W2 rule (never work more than one phase ahead of what's actually been
+   executed) applies here exactly as it does in AIP.
+5. **`langchain-ollama` (or any provider-specific LLM client) must never return** to
+   `pyproject.toml`'s `dependencies` — see `docs/adr/005-llm-provider-abstraction.md`.
+6. **Zero code coupling with AIP or SIE.** This engine may optionally read AIP's
+   `aip_risk_export_v1`/`aip_decision_lineage_v1` files from disk as one optional input
+   among several (see `docs/series/SERIES.md`) — never import either repo's code, never
+   list either as a dependency.
+
+---
+
+## Resolving the duckdb/ortools block (Windows Smart App Control)
+
+`pyproject.toml` already declares `duckdb>=1.0` and `ortools>=9.10` for later phases. On a
+machine with Smart App Control on, these will hit the exact same block AIP documented and
+resolved — see AIP's `CLAUDE.md` "Resolving the duckdb/ortools block" section for the full
+diagnosis and the WSL2 setup (same shared venv, same fix, no AEE-specific variant needed).
+
+---
+
+## Repo visibility and document sync
+
+While this repo stays **private** on GitHub, every file needed to resume work on either
+the desktop or the ASUS laptop gets committed and pushed: `CLAUDE.md`, `plan.md`,
+`SESSION_LOG.md`, `docs/adr/`, all of `docs/`, `pyproject.toml`. Still excluded, unchanged:
+`data/` (re-fetchable via `docs/DATA.md` once a download path exists), the shared venv
+(lives in AIP), `mlruns/`.
+
+This is visibility-conditional, not permanent — identical policy to AIP's, stated in
+AIP's `CLAUDE.md` in full; not re-derived here, just applied.
+
+---
+
+## When something breaks — debug order
+
+1. Check this file's Environment section hasn't drifted from what's actually installed —
+   it's written to stay honest about "not yet started," not to be assumed current forever.
+2. Check the duckdb/ortools block above before assuming a future test failure is a real
+   regression.
+3. If the pre-commit hook rejects a commit, read its output literally — it names the
+   exact file, line, and term.

@@ -20,7 +20,9 @@ or synthetic data only — no proprietary plant data.
 ## Stack
 
 Python, [lifelines](https://lifelines.readthedocs.io/), NumPy/Numba, OR-Tools CP-SAT, DuckDB,
-MLflow, LangGraph, Ollama (Qwen 2.5 14B Q4), FastAPI, Streamlit.
+MLflow, LangGraph, a local OpenAI-compatible LLM endpoint (reference model: Qwen 2.5 14B Q4
+via Ollama — provider is config, never a pinned dependency; see
+[ADR-005](docs/adr/005-llm-provider-abstraction.md)), FastAPI, Streamlit.
 
 ## Hardware
 
@@ -32,12 +34,17 @@ MLflow, LangGraph, Ollama (Qwen 2.5 14B Q4), FastAPI, Streamlit.
 
 ## Data
 
-Public reliability datasets (e.g. NASA PCoE, public utility asset registers) or synthetic
-fleet data generated in-repo. No proprietary asset data is used or committed.
+**CARE to Compare** (Zenodo, CC BY-SA 4.0) — a public wind-turbine SCADA benchmark, 95
+labelled datasets across 3 farms, 45 anomaly events. This is the only dataset in this
+engine's locked ledger; no proprietary asset data is used or committed. Full provenance:
+[docs/DATA.md](docs/DATA.md).
 
 ## Status
 
-Scaffolding stage — phase folders and environment are set up; implementation in progress.
+P0 (charter) complete — problem framing, dataset scope, and the one locked modelling
+decision ([ADR-001](docs/adr/001-survival-model-care-to-compare.md)) are written up in
+[00_charter](00_charter) and [docs/adr](docs/adr). `01_reliability_baseline` onward have
+not started implementation yet.
 
 ## License
 
