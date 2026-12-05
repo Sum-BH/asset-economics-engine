@@ -60,8 +60,121 @@ pass) is included in this pass's commit.
 
 ## §6 — Not yet decided
 
-Everything phase-1-and-later: which condition-indicator covariate feeds the Weibull-PH
-model, the cost-distribution shapes in `02_cost_modelling`, the Monte Carlo sample count
-and convergence criterion, the CP-SAT optimisation objective and constraints beyond "stay
-within budget," and the agent-reporting prompt/evidence structure. Each gets its own
-decision — and likely its own ADR — when that phase actually starts, not pre-decided here.
+Everything phase-2-and-later: the cost-distribution shapes in `02_cost_modelling`, the
+Monte Carlo sample count and convergence criterion, the CP-SAT optimisation objective and
+constraints beyond "stay within budget," and the agent-reporting prompt/evidence
+structure. Each gets its own decision — and likely its own ADR — when that phase actually
+starts, not pre-decided here. (The condition-indicator covariate, originally listed here as
+undecided, was resolved in §7 below.)
+
+## §7 — `01_reliability_baseline` implementation (2026-12-05)
+
+Went through plan mode first, per this program's pattern for genuine greenfield work.
+Three open judgment calls were put to the user and resolved: pool all 3 farms (45 events,
+matching ADR-001's own locked framing) rather than Farm A alone; download the full ~5.5GB
+archive once and cache it rather than a partial/range-request download; remove the stray
+empty top-level `notebooks/` directory (leftover from before this program's actual
+inline-notebook convention was established on SIE).
+
+**Real investigation before deciding the covariate** (checked via Zenodo's record API and
+the dataset authors' own companion code, `github.com/AEFDI/EnergyFaultDetector` — not
+guessed from the paper's prose): sensor names are anonymized across all three farms except
+power/reactive-power/wind-speed, so there is no common *named* sensor to pick. Resolved as
+an engineered, farm-agnostic composite anomaly z-score instead — see
+`docs/adr/006-reliability-baseline-covariate-and-weibull-parametrization.md`, which also
+resolves how `lifelines`' `WeibullAFTFitter` (there is no class literally named
+"Weibull-PH") maps onto the locked PH hazard-ratio quantity, via a derived
+`HR = exp(-rho_hat * beta_hat)` and a delta-method confidence interval over the fit's full
+joint variance matrix. **ADR-006, not ADR-002** — the ADR README already reserves 002-004
+for `02_cost_modelling`-`04_optimisation`; the implementation's first draft wrongly assumed
+002 was free and was corrected before writing the file.
+
+**Built**: `src/aee_core/` (`paths.py`, `data.py`, `covariate.py`, `survival.py`,
+`__init__.py`), `pyproject.toml` converted to an installable package (`hatchling`,
+`packages = ["src/aee_core"]`), `tests/test_covariate.py` (10 tests) and
+`tests/test_reliability.py` (7 tests) — synthetic-only, per this program's standing
+pattern. `jupytext.toml` and `Makefile` added (previously missing in this repo), mirroring
+SIE's shape.
+
+**Verified for real**: the shared venv (`aip_aee_sie_venv`) did not exist on this machine
+at all — it's a gitignored local build artifact, never committed, and this machine had
+never run `make setup` before. Rebuilt it from scratch following `CLAUDE.md`'s exact
+sequence (all 6 AIP members, then SIE, then this repo). Found and worked around a real
+environment quirk this exact sequence hit for the first time: `uv pip install` on this
+installed `uv` version does not honor `UV_PROJECT_ENVIRONMENT` the way `uv run` does — it
+needs the venv's own `Scripts/Activate.ps1` run first (which sets `VIRTUAL_ENV`), not just
+the env var set. `uv run pytest` independently hit the documented "stray `.venv`" failure
+mode on the very first attempt (created its own separate `.venv`, installed 225 packages
+into it) — deleted it (untracked, safe) and used the activated venv's own `pytest`/`ruff`
+executables directly instead, which worked cleanly every time after. Confirmed: no Smart
+App Control block on this machine (`duckdb`/`ortools` both imported cleanly, unlike the
+desktop) — AIP's own 60-test suite and SIE's own 46-test suite both still pass in the
+freshly-rebuilt shared venv. AEE's own 17 new tests passed on the first real run, with no
+code fixes needed — including the `hazard_ratio_ci` delta-method derivation, meaning the
+`lifelines` API usage (`params_` MultiIndex keys, `variance_matrix_`,
+`confidence_intervals_`) was correct on the first try. `ruff check` found two real issues
+(a manual byte-write loop `data.py` should have been `f.writelines`, an unused `pandas`
+import in `test_reliability.py`) — both fixed, `ruff check` now clean.
+
+**Real-data download completed.** Resolved the real Zenodo download URL via the record API
+(`CARE_To_Compare.zip`, 5,503,439,673 bytes exactly, concept DOI `10958774` resolving to
+record `15846963`) rather than guessing one. Measured transfer rate while running:
+initially ~0.5 MB/s (a real, flagged-not-silent ~2.7h ETA), later speeding up; the full
+archive finished downloading in this session.
+
+**Opening the real archive corrected two secondhand research claims, both real findings not
+guessed:** (1) everything is nested under one extra `CARE_To_Compare/` wrapper folder,
+missed by a secondhand read of the dataset authors' companion code describing an
+already-extracted tree — `aee_core/data.py` fixed to match, and rewritten to read members
+directly out of the zip rather than pre-extracting (Farm C alone is 958 columns x tens of
+thousands of rows x 58 events; extracting all three farms to disk first would have
+multiplied an already-large archive for no benefit). (2) `event_info.csv` actually has a
+literal `event_label` column (`'anomaly'`/`'normal'`) and `feature_description.csv`'s
+`description` column has real human-readable sensor names — an earlier secondhand read of
+the companion code wrongly concluded neither existed. What's still true and still decisive
+for the covariate choice: those sensor descriptions are farm-specific free text, not a
+standardized vocabulary (Farm A/C's "Ambient temperature" has no identical match in Farm
+B). Corrected `docs/DATA.md`, `docs/LIMITATIONS.md`, `aee_core/covariate.py`'s docstring,
+and ADR-006's Context section to state the real finding, not the wrong secondhand one.
+ADR-006 also gained the real `duration = event_end - event_start` /
+`event_observed = (event_label == 'anomaly')` rule, derived directly from the real file
+(confirmed Farm A alone: 12 anomaly / 10 normal, matching ADR-001's count).
+
+**Running nb01 for real surfaced two more genuine bugs, both in the covariate's numerics,
+not the pipeline logic — found and fixed before trusting any result:**
+1. A near-constant baseline column's pandas-computed std came back as floating-point noise
+   (4.44e-16, not exactly 0.0) rather than a true zero — the exact `std == 0` guard missed
+   it, and dividing by that noise floor produced a z-score of ~7.7e15 the one time that
+   sensor's window briefly read 0.0. Fixed with `_MIN_BASELINE_STD = 1e-6`, chosen against
+   the real observed gap between floating-point noise and the smallest genuinely-varying
+   sensor's std (0.0122).
+2. Even above that floor, some real "setpoint" sensors have a genuinely tiny (not
+   floating-point-noise) baseline std — Farm C event 30's `sensor_213_avg` (std 0.000114)
+   briefly shifted by a modest absolute amount and still produced z~222,590. Fixed with a
+   documented cap, `_MAX_Z = 50.0`, chosen against the real gap between genuine anomaly
+   z-scores (Farm A tops out ~12) and this degenerate case.
+3. **The bigger finding, after both numeric fixes**: the raw composite covariate was still
+   confounded with farm identity — Farm A ~8-10, Farm B ~25-27, Farm C ~45-50 regardless of
+   `event_observed`, with Farm C's anomaly/normal events statistically indistinguishable
+   (both saturating near the cap). This directly contradicted ADR-006's own stated reason
+   for this covariate design ("farm-agnostic"), so fixing it completed that decision rather
+   than extending scope. Fixed with `aee_core.survival.normalize_covariate_within_group`
+   (a per-farm z-score) applied before fitting; confirmed every farm's normalized mean is
+   ~0 to within 1e-9, and that a real, modest separation by `event_observed` survives:
+   anomaly mean +0.226 (median +0.445) vs. normal mean -0.203 (median -0.190). All fixes
+   covered by new/updated tests (20 total, all passing); `ruff check` clean throughout.
+
+**Final measured result, recorded in `NUMBERS.md`**: pooled Weibull-AFT fit across all 3
+farms (45 anomaly / 50 normal, 95 datasets) — shape 1.309, scale coefficient 0.0183,
+derived hazard ratio 0.976, 95% CI [0.730, 1.306]. The interval straddles 1.0 — no
+statistically significant effect at this event count, reported as the genuine finding
+ADR-001 anticipated ("confidence intervals ... will be wide ... must be reported as such"),
+not retried until something "significant" emerged. Farm-A-only sensitivity check: HR 0.842,
+CI [0.557, 1.274] — consistent with, not contradicting, the pooled result.
+
+**Next**: stage everything (package, tests, notebooks, ADR-006 + addendum, `NUMBERS.md`,
+`docs/DATA.md`/`LIMITATIONS.md` corrections, `CLAUDE.md`, this file), show the file list,
+stop for approval, commit — then, since the commit hash can't be known before the commit
+exists, a small immediate follow-up commit fills in `NUMBERS.md`'s `Commit` column (still
+"pending" as written) with the real hash, rather than leaving it permanently wrong or
+amending the first commit.

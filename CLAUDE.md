@@ -26,23 +26,31 @@ framing, dataset scope, and "cost of being wrong" definition are in
 asset-economics-engine/
 ├── pyproject.toml           # single project (not yet a uv workspace — see Environment)
 ├── 00_charter/               # problem framing, scope, decision definition (P0 — done)
-├── 01_reliability_baseline/  # survival/reliability modelling (lifelines) — not started
+├── 01_reliability_baseline/  # survival/reliability modelling (lifelines) — implemented
+│   ├── nb01_care_to_compare_ingest_and_covariate.py
+│   └── nb02_weibull_ph_fit_and_report.py
 ├── 02_cost_modelling/        # failure/repair/downtime cost structures — not started
 ├── 03_monte_carlo/           # Monte Carlo fleet failure/cost simulation — not started
 ├── 04_optimisation/          # capital allocation optimisation (OR-Tools CP-SAT) — not started
 ├── 05_agent_reporting/       # LangGraph agent explaining the recommendation — not started
+├── src/aee_core/              # paths.py, data.py, covariate.py, survival.py
 ├── docs/
-│   ├── adr/                  # 001 (survival model), 005 (LLM abstraction); 002-004 reserved
+│   ├── adr/                  # 001 (survival model), 005 (LLM abstraction), 006 (Phase-1
+│   │                          # covariate + Weibull-PH parametrization); 002-004 reserved
 │   ├── series/                # SERIES.md, byte-identical across all three repos
 │   ├── DATA.md, LIMITATIONS.md
 └── scripts/check_vocab.py     # pre-commit hook target, byte-identical across all three repos
 ```
 
 Hard caps for this engine (narrower than AIP, by design — each project in the series is
-narrower than the last): **2 packages, 14 notebooks** once phase 1+ actually starts. Not
-yet introduced — there is no `src/` package and no notebook in this checkout, because no
-phase past 00_charter has started implementation. Do not scaffold phase 1+ code ahead of
-an explicit instruction to start that phase (see Standing rules).
+narrower than the last): **2 packages, 14 notebooks** once phase 1+ actually starts.
+`01_reliability_baseline` is the first phase implemented (`aee_core`, 1 of the 2 packages;
+`aee_agent` is reserved for `05_agent_reporting` only, per `scripts/check_vocab.py`'s
+coupling list). Notebooks for a phase live inline inside that phase's own folder (jupytext
+`py:percent`, `.ipynb` gitignored), not under a separate top-level `notebooks/` dir — that
+directory existed briefly from initial scaffolding and was removed once this convention
+(already established on SIE) was actually applied here. Do not scaffold phase 2+ code
+ahead of an explicit instruction to start that phase (see Standing rules).
 
 ---
 
@@ -74,18 +82,34 @@ it lives) and `sensor-integrity-engine`, reached by relative path via `start.ps1
 **Install with `uv pip install`, never `uv sync`** — `uv sync` would prune the other two
 repos' installed packages from the shared environment every time it ran.
 
-As of this checkout, `pyproject.toml` declares the full dependency stack this engine will
-eventually need (mirroring AIP's Stage 2 scaffolding — declaring ahead of time, not
-installing ahead of time), but **no dependency has actually been installed into the shared
-venv yet, and there is no installable package** — `01_reliability_baseline` is where that
-starts. Don't claim a tested environment state here that doesn't exist; when phase 1
-actually begins, install its dependencies with `uv pip install <package>` (or `-e .` once
-a `[build-system]` and a real package exist) and record the result honestly in this file
-and `plan.md`, the same way AIP's `CLAUDE.md`/`plan.md` do.
+`pyproject.toml` now has a real `[build-system]` (`hatchling`, `packages = ["src/aee_core"]`)
+and `aee_core` is installed editable into the shared venv (`uv pip install -e .`), confirmed
+on this machine 2026-12-05: `lifelines==0.30.3`, `numba==0.68.1`, `scipy` (pulled in by
+`lifelines`), `requests`, `pydantic-settings`, plus `jupytext` in the dev group. 20 tests
+green (`tests/test_covariate.py`, `tests/test_reliability.py`), `ruff check` clean. Both
+`01_reliability_baseline` notebooks have been run for real against the full downloaded
+CARE to Compare archive — see `plan.md` §7 and `NUMBERS.md` for the measured result.
+
+**A real, previously-undocumented gap found while doing this**: the shared venv did not
+exist at all on this machine before this session — it's a gitignored local build artifact,
+never committed, and nobody had run `make setup`/its equivalent here yet. Rebuilt from
+scratch following this file's own documented sequence (all 6 AIP members, then SIE, then
+this repo) — see AIP's `plan.md`/`SESSION_LOG.md` for the full rebuild, and this repo's
+`plan.md` §7 for the AEE-specific part. One new environment quirk surfaced by that rebuild:
+on this machine's installed `uv` version, `uv pip install` does not honor
+`UV_PROJECT_ENVIRONMENT` the way `uv run` does — it needs the venv's own
+`Scripts/Activate.ps1` actually run first (which sets `VIRTUAL_ENV`), not just the env var
+exported. `uv run` itself still hit the documented stray-`.venv` failure mode on first use
+here; the fix that actually worked was running the activated venv's own `pytest`/`ruff`
+executables directly, bypassing the `uv run` wrapper entirely, not just setting the env var
+differently. Also confirmed: this machine has no Smart App Control block (`duckdb`/
+`ortools` both import cleanly) — unlike the desktop AIP's own docs describe; that
+enforcement state really is per-machine, as AIP's `CLAUDE.md` already warns.
 
 `start.ps1` exports `UV_PROJECT_ENVIRONMENT` before activating the shared venv — without
 it, `uv run`/`uv pip install` would silently create a separate `.venv` here instead of
-using the shared one (same failure mode documented in AIP's `CLAUDE.md`).
+using the shared one (same failure mode documented in AIP's `CLAUDE.md`, and reproduced
+directly on this machine during this phase's setup, per above).
 
 ---
 

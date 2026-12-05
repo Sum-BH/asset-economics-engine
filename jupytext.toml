@@ -1,0 +1,4 @@
+# Pair every .ipynb under the phase folders with a git-friendly py:percent
+# script. The .py file is the reviewable source; the .ipynb carries outputs
+# locally (gitignored).
+formats = "ipynb,py:percent"

@@ -25,6 +25,35 @@ authority on terms.
   `docs/adr/001-survival-model-care-to-compare.md` for why this matters to the modelling
   choice, and for the earlier, incorrect "~28 failures across 4 turbines" figure this
   supersedes (that figure described a different, non-equivalent dataset).
+- **Real file structure, confirmed 2026-12-05 by actually opening the downloaded archive**
+  (an earlier pass based only on the Zenodo API plus a secondhand read of the dataset
+  authors' companion code, `github.com/AEFDI/EnergyFaultDetector`, got two details wrong —
+  both corrected below once the real file was in hand): one archive, `CARE_To_Compare.zip`,
+  5,503,439,673 bytes, download URL resolved live via
+  `GET https://zenodo.org/api/records/10958774` rather than hardcoded (the concept-DOI
+  record redirects to whichever version is current — it currently resolves to record
+  `15846963`). Everything is nested under one top-level `CARE_To_Compare/` wrapper folder
+  (missed by the secondhand read, which described an already-extracted tree), with one
+  farm subfolder under that (`Wind Farm A`/`Wind Farm B`/`Wind Farm C`), each holding
+  `event_info.csv`, `feature_description.csv`, and `datasets/{event_id}.csv` per labelled
+  turbine-dataset — `event_id` is a single global index (0-94) split disjointly across the
+  three farms, not reused per farm. All three CSV kinds use `;` as the field separator
+  (confirmed on a real file of each kind, not just the two metadata files). Each per-event
+  CSV has `status_type_id`, `train_test` (`'train'`/`'prediction'`), `time_stamp`,
+  `asset_id`, plus `<sensor>_avg` (and for some sensors `_min`/`_max`/`_std`). `event_info.csv`
+  has a literal `event_label` column (`'anomaly'`/`'normal'`) plus `event_start`/`event_end`
+  — the earlier secondhand read wrongly concluded no such label column existed at all;
+  opening the real file corrected this. `feature_description.csv`'s `description` column
+  has real, human-readable sensor names (e.g. "Ambient temperature") even though the
+  column key itself (`sensor_0`, `sensor_1`, ...) is anonymized — the earlier read also
+  wrongly concluded sensors had no nameable identity at all. What's actually true, and
+  still decisive for the covariate choice, is narrower: descriptions are farm-specific free
+  text, not standardized across farms (Farm B's nearest equivalent to Farm A/C's "Ambient
+  temperature" is "Outside temperature" — a different string). See
+  `docs/adr/006-reliability-baseline-covariate-and-weibull-parametrization.md` for why this
+  still rules out picking one named sensor as the model covariate, and for the resulting
+  `duration`/`event_observed` definition derived directly from `event_label`/`event_start`/
+  `event_end`.
 
 ### CC BY-SA 4.0 — share-alike, not yet fully worked through
 
