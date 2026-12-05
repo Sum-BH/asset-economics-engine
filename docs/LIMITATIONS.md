@@ -71,6 +71,17 @@ forward rather than hiding them:
   (CI straddles 1.0) — the narrow real spread observed (0.262-0.309 across 95 assets,
   std 0.006) is the expected, honest consequence of that null result, not a new defect.
 
+## Monte Carlo propagates parameter uncertainty only, not any other gap
+
+`03_monte_carlo`'s simulated distributions (`NUMBERS.md`) carry forward every limitation
+already logged above unchanged — materials-cost-only, unpriced downtime, offshore-only
+cost rigor for Farm B/C, relative-not-calendar-year risk. This phase adds one real thing:
+a distribution over Phase 1's fitted `(beta, rho)` uncertainty, propagated through to the
+cost figures (real result: fleet-level total under-investment cost, mean EUR493,802,
+90% interval [EUR418,374, EUR570,768]). It does not add precision anywhere else, and the
+interval's width reflects Phase 1's own non-significant hazard-ratio finding, not a new
+source of uncertainty.
+
 ## Public-benchmark fleet, not a real operator's fleet
 
 This engine demonstrates a capital-allocation *method* on CARE to Compare's turbines, not

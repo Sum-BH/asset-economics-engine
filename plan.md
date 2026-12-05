@@ -251,3 +251,42 @@ event-mapping table, in ADR-002.
 `CLAUDE.md`), show the file list, stop for approval, commit — then the same
 hash-can't-know-itself follow-up commit pattern as §7 for `NUMBERS.md`'s pending commit
 cells.
+- Committed (`57fd86a`) + the `NUMBERS.md` hash follow-up (`4525f14`), pushed.
+
+## §9 — `03_monte_carlo` implementation (2026-12-05)
+
+Went through plan mode again, per the user's "yes continue" instruction, under an
+explicit time constraint (user warned they'd need to stop to close the system) — moved
+faster than Phases 1-2's planning (no new external primary-source research needed; this
+phase is pure methodology built on Phase 1/2's already-fitted model and cost structure)
+and committed as soon as each piece was real and verified, so the repo stays consistent
+if interrupted.
+
+Charter: "`03_monte_carlo` propagates the resulting uncertainty" — every figure in
+Phases 1-2's `NUMBERS.md` was conditional on Phase 1's fitted `(beta, rho)` being exactly
+their point estimates, understating the real uncertainty (hazard ratio CI straddles 1.0).
+
+**Built**: `src/aee_core/monte_carlo.py` (`sample_parameters` — bivariate normal on
+`(beta, log(rho))` via `aft.variance_matrix_`'s real joint covariance, the same terms
+`hazard_ratio_ci` already uses; `simulate_asset_risk` — closed-form Weibull survival,
+avoiding a slow per-sample `lifelines` call; `simulate_cost_distribution` — calls
+`aee_core.cost.cost_of_being_wrong` directly, no duplicated formula; `convergence_check` —
+real infrastructure to justify a sample count). `tests/test_monte_carlo.py` (7 tests,
+all synthetic) — green on the first run bar one trivial ruff fix (an unused unpacked
+variable). Full suite: 47 tests green, `ruff check` clean, AIP (60) and SIE (46) suites
+cross-checked green in the shared venv.
+
+**Verified for real**: `nb01_...py` re-fit the model, ran the real convergence check at
+N = 100/1,000/10,000/50,000 — relative change 0.40% (100->1,000), 0.07% (1,000->10,000),
+0.07% (10,000->50,000). Chosen N = 1,000 (smallest size under the 1% tolerance), not a
+guessed round number. `nb02_...py` simulated the cost distribution for all 95 real assets
+and summed each draw across the fleet: mean EUR493,802, std EUR45,956, 90% interval
+[EUR418,374, EUR570,768] — 0.3% from Phase 2's point-estimate sum (EUR492,126), confirming
+the simulation centers correctly while finally exposing the real uncertainty band Phase
+2's point estimates couldn't show. Both notebooks ran clean on the first try, no code
+fixes needed. Full detail in ADR-003.
+
+**Next**: stage everything (`monte_carlo.py`, both notebooks, ADR-003, `docs/adr/README.md`,
+`docs/LIMITATIONS.md`, `NUMBERS.md`, this file, `CLAUDE.md`), show the file list, stop for
+approval, commit — then the same hash-can't-know-itself follow-up commit for `NUMBERS.md`'s
+pending cells. `04_optimisation` is next whenever the user resumes; not started now.
