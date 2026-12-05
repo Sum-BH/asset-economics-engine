@@ -54,6 +54,39 @@ authority on terms.
   still rules out picking one named sensor as the model covariate, and for the resulting
   `duration`/`event_observed` definition derived directly from `event_label`/`event_start`/
   `event_end`.
+- **Onshore/offshore, confirmed 2026-12-05 directly from the paper's own text**
+  (arXiv:2404.10320): "The data for Wind farm A is based on the earlier mentioned
+  EDP-data... and consists of 5 WTs of an onshore wind farm in Portugal... The other two
+  wind farms are offshore wind farms located in Germany." Farm A (22/95 datasets) is
+  onshore; Farm B+C (73/95) are offshore. This matters for `02_cost_modelling` — see
+  `docs/adr/002-cost-structure-carroll-et-al-and-onshore-offshore-split.md`.
+
+## Cost data sources (for `02_cost_modelling`)
+
+CARE to Compare itself has no repair-cost, downtime-duration, or component-replacement-
+cost data (confirmed absent from `event_info.csv`/`feature_description.csv`/the per-event
+sensor CSVs) — these sources are external.
+
+- **Carroll, McDonald, McMillan, "Failure rate, repair time and unscheduled O&M cost
+  analysis of offshore wind turbines," *Wind Energy* 19(6):1107-1119 (2016), DOI
+  10.1002/we.1887.** Primary cost-structure source — fetched and read directly (PDF text
+  extracted with `pypdf`, real chart data, not a secondary citation). Based on ~350
+  offshore turbines, 1768 turbine-years, Europe. Open-access author copy:
+  https://strathprints.strath.ac.uk/54141/. Date checked: 2026-12-05.
+- **Wood Mackenzie, "Unplanned wind turbine repairs to cost industry $8 billion in 2019,"
+  press release, 3 June 2019.**
+  https://www.woodmac.com/press-releases/unplanned-wind-turbine-repairs-to-cost-industry-$8-billion-in-2019/
+  Fetched and quoted directly. Global onshore-weighted O&M aggregate (~$15B/year industry
+  spend, 57% unplanned; ~$30,000/turbine/year unplanned-failure cost; ~$10,000/turbine/year
+  capital-component replacement) — used only as a coarse, differently-sourced sanity-check
+  ceiling for Farm A (onshore), never blended into the same formula as Carroll et al.'s
+  per-event offshore figures. Date checked: 2026-12-05.
+- **NREL/SR-500-40581 (Poore et al., 2008) and NREL/TP-6A20-83712 ("WOMBAT," 2023)** —
+  real, citable NREL O&M cost-model reports (confirmed to exist via OSTI.GOV metadata),
+  but their PDFs were **unreachable from this environment, on two separate attempts**. Not
+  cited for any specific figure — listed here as known, real, currently-inaccessible
+  sources a future session with different network access should retry directly, not as a
+  source of any number used in this program.
 
 ### CC BY-SA 4.0 — share-alike, not yet fully worked through
 
@@ -69,6 +102,11 @@ from this dataset, so the question hasn't been forced — but before `04_optimis
 `05_agent_reporting` ships any data file (not code, not a results table) derived from CARE
 to Compare, confirm whether CC BY-SA's share-alike obligation attaches to it and license it
 accordingly. Flagged here so it isn't rediscovered under deadline pressure later.
+
+**Still moot for `02_cost_modelling` specifically**, confirmed again for this phase:
+`cost_structure.json` and `cost_of_being_wrong.csv` stay under git-ignored `data/processed/`
+— only code, notebook source, and aggregate figures in `NUMBERS.md`/`plan.md` get
+committed, the same pattern Phase 1 already established.
 
 ## No datasets dropped from this engine's registry
 

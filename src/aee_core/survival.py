@@ -114,3 +114,36 @@ def hazard_ratio_ci(
         "ci_upper": float(np.exp(log_hr + z * se_log_hr)),
         "alpha": alpha,
     }
+
+
+def relative_risk_rank(
+    aft: WeibullAFTFitter,
+    covariate_values: pd.Series,
+    horizon_days: float,
+    covariate_col: str = "covariate",
+) -> pd.Series:
+    """Per-asset relative risk score: 1 - S(horizon_days) from the fitted
+    model, evaluated at a horizon the real data actually supports.
+
+    Real-data finding this exists to guard against: this cohort's
+    `duration` is a labelled *monitoring-window* length (1.7-91 days,
+    median ~13 days), not asset-lifetime-to-failure. Querying the fitted
+    survival function at a calendar-year horizon (the charter's literal
+    "fixed budget for next cycle (e.g. a year)") is extreme extrapolation
+    outside the fitted domain -- confirmed directly:
+    `aft.predict_survival_function(df, times=[365])` returns S(365) ~ 1e-11
+    for every real asset, i.e. ~100% failure probability for everyone, zero
+    discrimination between assets. A relative risk score within the data's
+    own real horizon (nb02 uses the cohort's own median duration) is a
+    within-domain, actually-differentiated signal; this function
+    deliberately does not accept a horizon outside what the caller has
+    checked is reasonable for the fitted cohort -- callers must choose
+    horizon_days deliberately, never default to a calendar-year guess. See
+    docs/adr/002-cost-structure-carroll-et-al-and-onshore-offshore-split.md.
+    """
+    query_df = pd.DataFrame({covariate_col: covariate_values})
+    sf = aft.predict_survival_function(query_df, times=[horizon_days])
+    survival_at_horizon = sf.loc[horizon_days]
+    risk = 1.0 - survival_at_horizon
+    risk.index = covariate_values.index
+    return risk

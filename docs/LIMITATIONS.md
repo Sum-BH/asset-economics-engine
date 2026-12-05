@@ -39,6 +39,38 @@ or any other physically-identified signal. See
 this model's result must describe the covariate as "an anomaly-magnitude score," never
 imply it names a specific physical failure mode.
 
+## Cost-of-being-wrong figures are a documented lower bound, and relative not absolute
+
+`02_cost_modelling`'s real computed figures (`NUMBERS.md`) carry several explicit gaps
+forward rather than hiding them:
+- **Offshore-only primary cost rigor.** Carroll et al. (2016) is offshore-turbine data;
+  applied farm-agnostically for material cost (a stated assumption, not independently
+  verified) but Farm A (CARE to Compare's one onshore farm, 22/95 datasets) has no
+  equal-rigor source for repair-downtime duration — that term stays unpriced for Farm A.
+- **No downtime-revenue-loss (lost energy production) figure exists.**
+  `aee_core.cost.downtime_cost_per_day` is real infrastructure but is never called with
+  invented capacity/capacity-factor/price inputs — every emergency-repair cost this phase
+  reports is **materials cost only**, explicitly labelled, never silently treated as the
+  complete cost of an unplanned failure.
+- **No labour, travel, or vessel-mobilization cost is included** — Carroll et al.'s own
+  figures exclude these by their stated methodology. Every emergency-repair total this
+  phase reports is a lower bound on the true cost.
+- **The risk score is relative, not a calendar-year probability.** Phase 1's `duration` is
+  a labelled monitoring-window length (median ~13 days), not asset-lifetime-to-failure —
+  querying the fitted survival model at a literal 365-day horizon degenerates to ~100%
+  failure probability for every real asset (checked directly, not assumed), giving zero
+  discrimination. `aee_core.survival.relative_risk_rank` instead scores assets within the
+  cohort's own real time domain — it answers "which assets are riskier than which
+  others," not "what is this asset's probability of failing in the next budget year."
+  See `docs/adr/002-cost-structure-carroll-et-al-and-onshore-offshore-split.md`.
+- **The event → component mapping is human-reviewed free-text categorization**, not an
+  author-provided structured label. ~13 of 45 real events were flagged as genuinely
+  ambiguous (cryptic fault codes, or no exact Carroll-et-al. component category) and
+  reviewed by the user before being locked into `aee_core.cost.EVENT_COMPONENT_SEVERITY`.
+- This phase's risk scores inherit Phase 1's own non-significant hazard-ratio finding
+  (CI straddles 1.0) — the narrow real spread observed (0.262-0.309 across 95 assets,
+  std 0.006) is the expected, honest consequence of that null result, not a new defect.
+
 ## Public-benchmark fleet, not a real operator's fleet
 
 This engine demonstrates a capital-allocation *method* on CARE to Compare's turbines, not

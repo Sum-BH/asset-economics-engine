@@ -178,3 +178,76 @@ stop for approval, commit — then, since the commit hash can't be known before 
 exists, a small immediate follow-up commit fills in `NUMBERS.md`'s `Commit` column (still
 "pending" as written) with the real hash, rather than leaving it permanently wrong or
 amending the first commit.
+- Committed (`0a186cd`) + the `NUMBERS.md` hash follow-up (`3047fab`), pushed.
+
+## §8 — `02_cost_modelling` implementation (2026-12-05)
+
+Went through plan mode again, per the user's "let's build" instruction to continue to the
+next phase. Three rounds of real research (direct primary-source fetches, not guessed)
+reshaped this phase beyond the charter's original framing:
+
+1. **CARE to Compare's own paper, fetched directly**: Farm A is onshore (Portugal, 22/95
+   datasets), Farm B+C are offshore (Germany, 73/95) — a real split with real cost/
+   logistics consequences a single flat cost structure can't honestly represent.
+2. **Carroll, McDonald, McMillan (2016), *Wind Energy* 19(6):1107-1119**, fetched and read
+   directly (PDF text extracted with `pypdf` after `WebFetch`'s own text extraction failed
+   on the compressed PDF stream — same failure mode the original research agent hit, same
+   fix applied directly rather than accepted as a dead end). Real material-cost and
+   repair-time figures by component/severity: gearbox major replacement EUR230,000/231h
+   (highest cost), generator EUR60,000/81h, full table in `aee_core/cost.py`. Offshore-
+   only data, ~350 turbines/1768 turbine-years.
+3. **`event_info.csv`'s real `event_description` text, opened directly for all 45
+   anomaly events**: names a specific failed component for most of them — refines, not
+   contradicts, ADR-001's "no structured component breakdown" (still true at the column
+   level). Built a human-reviewed 45-row `event_id -> (component, severity)` mapping,
+   presented in full to the user (13/45 flagged ambiguous) and approved before being
+   locked into `aee_core/cost.py`.
+4. **A critical finding caught by smoke-testing before building anything on it**: Phase
+   1's `duration` is a labelled monitoring-window length (median ~13 days), not asset-
+   lifetime-to-failure. `aft.predict_survival_function(df, times=[365])` returns
+   `S(365) ~ 1e-11` for every real asset — the charter's literal "next budget year"
+   horizon degenerates to ~100% failure probability for everyone, zero discrimination.
+   Flagged to the user directly (not silently worked around); resolved per their decision
+   by scoring assets within the cohort's own real time domain instead
+   (`aee_core.survival.relative_risk_rank`, evaluated at the cohort's median duration).
+
+Two further real gaps, resolved per the user's explicit decisions: downtime-cost-per-day
+(lost energy revenue) ships unpriced — `aee_core.cost.downtime_cost_per_day` exists as
+real infrastructure but is never called with invented capacity/price defaults; NREL's
+O&M reports (SR-500-40581, TP-6A20-83712/WOMBAT) were unreachable from this environment
+on a second attempt, listed in `docs/DATA.md` as known-but-inaccessible rather than
+retried further this session.
+
+**Built**: `src/aee_core/cost.py` (`RepairCostTable`, `EVENT_COMPONENT_SEVERITY`,
+`categorize_event`, `downtime_cost_per_day`, `planned_repair_cost`,
+`emergency_repair_cost`, `emergency_premium`, `cost_of_underinvestment`/
+`cost_of_overinvestment`/`cost_of_being_wrong` — always returns both of the charter's
+asymmetric cases, never collapsed into one score); `aee_core/survival.py` gained
+`relative_risk_rank`; `tests/test_cost.py` (20 tests) + 2 new tests in
+`tests/test_reliability.py` (one verifying `relative_risk_rank` against a closed-form
+Weibull survival value computed from the fitted params, one confirming non-constant
+output) — all synthetic, per this program's standing pattern. Both ran green on the first
+try; `ruff check` clean throughout (two `cost.py` data-entry mistakes caught and
+self-corrected before running anything — a leftover dead placeholder entry, and wrong
+Grease/Oil/Cooling Liq. figures from misreading an adjacent chart in the extracted PDF
+text — fixed by re-deriving directly from the real extracted column order rather than
+trusting a first-pass reading).
+
+**Verified for real**: `02_cost_modelling/nb01_...py` built and validated the real cost
+table against the cited source, re-confirmed all 45 real anomaly events map to
+`EVENT_COMPONENT_SEVERITY` (0 unmapped), and re-confirmed the real 22/73 onshore/offshore
+split — all passed on the first run. `nb02_...py` re-fit the Weibull-AFT model, scored all
+95 real assets' relative risk at the cohort's own median duration (13.38 days, not 365),
+and computed both cost-of-being-wrong cases per asset. Real result: relative risk mean
+0.285 (std 0.006, range [0.262, 0.309]) — narrow, the expected consequence of Phase 1's
+own non-significant hazard ratio, not a new defect. Cost of underinvestment: mean
+EUR5,180, median EUR632. Cost of overinvestment: mean EUR12,962, median EUR1,599 (budget
+anchor = the matched component's own planned repair cost, a reasoned demonstration
+default, not an empirically found figure). Full detail, including the complete reviewed
+event-mapping table, in ADR-002.
+
+**Next**: stage everything (`cost.py`, `survival.py` addition, both notebooks, ADR-002,
+`docs/adr/README.md`, `docs/DATA.md`/`LIMITATIONS.md` additions, `NUMBERS.md`, this file,
+`CLAUDE.md`), show the file list, stop for approval, commit — then the same
+hash-can't-know-itself follow-up commit pattern as §7 for `NUMBERS.md`'s pending commit
+cells.

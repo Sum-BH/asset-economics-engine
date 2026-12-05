@@ -7,6 +7,7 @@ from aee_core.survival import (
     fit_weibull_ph,
     hazard_ratio_ci,
     normalize_covariate_within_group,
+    relative_risk_rank,
 )
 
 
@@ -115,3 +116,41 @@ def test_fit_weibull_ph_only_uses_the_three_modelling_columns(synthetic_cohort_a
     aft = fit_weibull_ph(cohort)
     fitted_covariate_names = {c for (_, c) in aft.params_.index}
     assert "asset_id" not in fitted_covariate_names
+
+
+def test_relative_risk_rank_matches_closed_form_weibull_survival(synthetic_cohort_and_truth):
+    """Tests the wrapper's correctness against the *fitted* model it wraps
+    (truth-recovery is already covered by the fit-accuracy test above) --
+    1 - S(h) from the closed-form Weibull survival function,
+    S(h) = exp(-(h/lambda(x))^rho), using the fitted lambda_0, beta, rho
+    directly, must match what predict_survival_function returns."""
+    cohort, _ = synthetic_cohort_and_truth
+    aft = fit_weibull_ph(cohort)
+
+    beta = aft.params_[("lambda_", "covariate")]
+    lambda_0 = np.exp(aft.params_[("lambda_", "Intercept")])
+    rho = np.exp(aft.params_[("rho_", "Intercept")])
+
+    covariate_values = cohort["covariate"].head(5)
+    horizon = float(cohort["duration"].median())
+
+    risk = relative_risk_rank(aft, covariate_values, horizon)
+
+    lambda_x = lambda_0 * np.exp(beta * covariate_values)
+    expected_risk = 1.0 - np.exp(-((horizon / lambda_x) ** rho))
+
+    assert risk.index.equals(covariate_values.index)
+    np.testing.assert_allclose(risk.to_numpy(), expected_risk.to_numpy(), rtol=1e-6)
+
+
+def test_relative_risk_rank_is_non_constant_across_different_covariates(synthetic_cohort_and_truth):
+    """The whole point of using a within-domain horizon: different assets
+    must get different risk scores, unlike the degenerate ~1.0-for-everyone
+    result a 365-day query produces on this cohort's real data."""
+    cohort, _ = synthetic_cohort_and_truth
+    aft = fit_weibull_ph(cohort)
+    horizon = float(cohort["duration"].median())
+
+    risk = relative_risk_rank(aft, cohort["covariate"], horizon)
+    assert risk.nunique() > 1
+    assert risk.std() > 1e-6

@@ -29,14 +29,17 @@ asset-economics-engine/
 ├── 01_reliability_baseline/  # survival/reliability modelling (lifelines) — implemented
 │   ├── nb01_care_to_compare_ingest_and_covariate.py
 │   └── nb02_weibull_ph_fit_and_report.py
-├── 02_cost_modelling/        # failure/repair/downtime cost structures — not started
+├── 02_cost_modelling/        # failure/repair/downtime cost structures — implemented
+│   ├── nb01_repair_cost_structure_and_component_mapping.py
+│   └── nb02_cost_of_being_wrong_by_asset.py
 ├── 03_monte_carlo/           # Monte Carlo fleet failure/cost simulation — not started
 ├── 04_optimisation/          # capital allocation optimisation (OR-Tools CP-SAT) — not started
 ├── 05_agent_reporting/       # LangGraph agent explaining the recommendation — not started
-├── src/aee_core/              # paths.py, data.py, covariate.py, survival.py
+├── src/aee_core/              # paths.py, data.py, covariate.py, survival.py, cost.py
 ├── docs/
-│   ├── adr/                  # 001 (survival model), 005 (LLM abstraction), 006 (Phase-1
-│   │                          # covariate + Weibull-PH parametrization); 002-004 reserved
+│   ├── adr/                  # 001 (survival model), 002 (cost structure), 005 (LLM
+│   │                          # abstraction), 006 (Phase-1 covariate + Weibull-PH
+│   │                          # parametrization); 003-004 reserved
 │   ├── series/                # SERIES.md, byte-identical across all three repos
 │   ├── DATA.md, LIMITATIONS.md
 └── scripts/check_vocab.py     # pre-commit hook target, byte-identical across all three repos
@@ -117,16 +120,16 @@ directly on this machine during this phase's setup, per above).
 
 1. **Nothing is done** without: green test run (or an honestly documented reason it
    couldn't run) + updated `plan.md` entry + a measured figure in `NUMBERS.md` once one
-   exists to measure (not yet — no phase has run).
+   exists to measure.
 2. **No proprietary data.** CARE to Compare (see `docs/DATA.md`) or synthetic data only.
 3. **Generic vocabulary only.** No employer names, no terms from the banned list in
    `scripts/check_vocab.py` anywhere in code, docs, comments, or commit messages. The
    pre-commit hook (`.githooks/pre-commit` → `scripts/check_vocab.py`) enforces this
    automatically.
-4. **Scope guardrail: work only on the current phase.** `00_charter` is done; don't add
-   `01_reliability_baseline`+ code without an explicit instruction to start that phase —
-   this program's W2 rule (never work more than one phase ahead of what's actually been
-   executed) applies here exactly as it does in AIP.
+4. **Scope guardrail: work only on the current phase.** `00_charter`, `01_reliability_baseline`,
+   and `02_cost_modelling` are done; don't add `03_monte_carlo`+ code without an explicit
+   instruction to start that phase — this program's W2 rule (never work more than one
+   phase ahead of what's actually been executed) applies here exactly as it does in AIP.
 5. **`langchain-ollama` (or any provider-specific LLM client) must never return** to
    `pyproject.toml`'s `dependencies` — see `docs/adr/005-llm-provider-abstraction.md`.
 6. **Zero code coupling with AIP or SIE.** This engine may optionally read AIP's
