@@ -103,6 +103,16 @@ consequences worth stating plainly:
   contrast, not a replacement for it. See
   `docs/adr/004-optimisation-formulation-and-emergency-premium.md`.
 
+## No live LLM reachable — every narrative is the rendered evidence prompt
+
+`05_agent_reporting`'s `aee_agent` confirmed directly (not assumed) that no local LLM
+endpoint is reachable on this machine (`curl` to `AEE_LLM_BASE_URL` failed; every one of
+the 95 real assets' narration calls returned `source="fallback"`). Every narrative in the
+committed `05_agent_reporting/AUDIT_REPORT.md` is the rendered evidence prompt itself,
+reported honestly via that `source` field — never disguised as an actual model response.
+The report's real value, with or without a live LLM, is the structured per-asset
+evidence and caveats above the narrative line, not the narrative text itself.
+
 ## Public-benchmark fleet, not a real operator's fleet
 
 This engine demonstrates a capital-allocation *method* on CARE to Compare's turbines, not

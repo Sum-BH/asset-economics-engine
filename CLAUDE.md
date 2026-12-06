@@ -38,9 +38,14 @@ asset-economics-engine/
 ├── 04_optimisation/          # capital allocation optimisation (OR-Tools CP-SAT) — implemented
 │   ├── nb01_allocation_expected_cost_baseline.py
 │   └── nb02_allocation_risk_averse_p95.py
-├── 05_agent_reporting/       # LangGraph agent explaining the recommendation — not started
+├── 05_agent_reporting/       # LangGraph agent explaining the recommendation — implemented
+│   ├── nb01_agent_investigation_demo.py
+│   ├── nb02_audit_report_all_assets.py
+│   └── AUDIT_REPORT.md        # committed deliverable, the one exception to data/'s gitignore
 ├── src/aee_core/              # paths.py, data.py, covariate.py, survival.py, cost.py,
 │                               # monte_carlo.py, optimisation.py
+├── src/aee_agent/              # settings.py, tools.py, narrate.py, graph.py,
+│                               # evaluation.py, report.py -- the 2nd/last of AEE's 2 packages
 ├── docs/
 │   ├── adr/                  # 001 (survival model), 002 (cost structure), 003 (Monte
 │   │                          # Carlo), 004 (optimisation + emergency premium), 005 (LLM
@@ -52,14 +57,14 @@ asset-economics-engine/
 ```
 
 Hard caps for this engine (narrower than AIP, by design — each project in the series is
-narrower than the last): **2 packages, 14 notebooks** once phase 1+ actually starts.
-`01_reliability_baseline` is the first phase implemented (`aee_core`, 1 of the 2 packages;
-`aee_agent` is reserved for `05_agent_reporting` only, per `scripts/check_vocab.py`'s
-coupling list). Notebooks for a phase live inline inside that phase's own folder (jupytext
+narrower than the last): **2 packages, 14 notebooks**. Both caps are now fully used: all
+5 phases implemented (`aee_core` + `aee_agent`, 2/2 packages; 10/14 notebooks, 2 per
+phase). Notebooks for a phase live inline inside that phase's own folder (jupytext
 `py:percent`, `.ipynb` gitignored), not under a separate top-level `notebooks/` dir — that
 directory existed briefly from initial scaffolding and was removed once this convention
-(already established on SIE) was actually applied here. Do not scaffold phase 2+ code
-ahead of an explicit instruction to start that phase (see Standing rules).
+(already established on SIE) was actually applied here. This engine's charter-defined
+phase sequence is complete — any further work here is the user's own direction, not a
+scaffolded-ahead phase.
 
 ---
 
@@ -132,11 +137,11 @@ directly on this machine during this phase's setup, per above).
    `scripts/check_vocab.py` anywhere in code, docs, comments, or commit messages. The
    pre-commit hook (`.githooks/pre-commit` → `scripts/check_vocab.py`) enforces this
    automatically.
-4. **Scope guardrail: work only on the current phase.** `00_charter`, `01_reliability_baseline`,
-   `02_cost_modelling`, `03_monte_carlo`, and `04_optimisation` are done;
-   `05_agent_reporting` is the only phase left — don't add its code without an explicit
-   instruction to start it — this program's W2 rule (never work more than one phase
-   ahead of what's actually been executed) applies here exactly as it does in AIP.
+4. **Scope guardrail: this engine's entire charter-defined phase sequence is complete**
+   (`00_charter` through `05_agent_reporting`, all implemented and run on real data).
+   This program's W2 rule (never work more than one phase ahead of what's actually been
+   executed) still applies to any future, newly-scoped work — don't scaffold anything
+   beyond an explicit instruction, same as it does in AIP.
 5. **`langchain-ollama` (or any provider-specific LLM client) must never return** to
    `pyproject.toml`'s `dependencies` — see `docs/adr/005-llm-provider-abstraction.md`.
 6. **Zero code coupling with AIP or SIE.** This engine may optionally read AIP's

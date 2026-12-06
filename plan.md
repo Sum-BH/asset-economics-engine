@@ -350,3 +350,58 @@ now used).
 `.gitignore`'s new `.agent-notes/` line), show the file list, stop for approval, commit —
 then the same hash-can't-know-itself follow-up commit for `NUMBERS.md`'s pending cells.
 `05_agent_reporting` is the only phase left after this.
+- Committed (`07a5a33`) + the `NUMBERS.md` hash follow-up (`4658820`), pushed.
+
+## §11 — `05_agent_reporting` implementation (2026-12-06) — closes AEE's 5-phase series
+
+Went through plan mode again, per the user's "continue" instruction. Charter's last
+phase: explain Phase 4's two real allocation decisions in plain language, grounded in
+every real number Phases 1-4 already measured. `docs/adr/005-llm-provider-abstraction.md`
+already locked the shape; confirmed directly (not assumed) before building anything that
+no local LLM endpoint is reachable on this machine (`curl` to `localhost:11434/v1/models`
+failed) — every real narrative this phase produces honestly reports `source="fallback"`.
+
+Mirrored SIE's own `sie_agent` package (the closest real precedent — same program, same
+rules, already built) exactly in shape, independently implemented: `settings.py`,
+`tools.py`, `narrate.py`, `graph.py`, `evaluation.py`, `report.py`. Two genuine product
+decisions, confirmed with the user before building (same two questions SIE's own
+Phase 4/5 raised): no approval interrupt (this agent only narrates an already-computed,
+already-persisted decision, same reasoning as SIE); the generated audit report is
+committed as the one deliberate exception to `data/`'s gitignore rule (same precedent SIE
+set), at `05_agent_reporting/AUDIT_REPORT.md`.
+
+**Built**: `src/aee_agent/` (the second and last of AEE's 2-package cap) — `tools.py`'s
+`gather_evidence` reads only Phase 1-4's own already-persisted real files (never
+recomputes a fit/simulation/solve), deriving three caveats live: Phase 1's non-
+significant hazard-ratio CI (always fires), the materials-only/no-downtime-revenue lower
+bound (always fires), and whether the mean-view and P95-view allocations disagree on
+funding this specific asset (fires for the large majority, since only 2/95 are ever
+funded at the mean vs. 44/95 at P95). `narrate.py`/`graph.py`/`evaluation.py`/`report.py`
+mirror SIE's own shape. `tests/test_agent.py` (13 tests, small hand-built fixtures, not
+the real 95-asset files) — all green on the first run; full suite 72 tests, `ruff check`
+clean (two trivial implicit-string-concatenation fixes needed, both applied).
+
+**Verified for real**: `nb01_agent_investigation_demo.py` ran the full graph on 8 real,
+illustrative cases (the 2 mean-funded assets; 3 P95-only-funded assets including all 3
+real major-replacement events — Farm A transformer/generator, Farm B gearbox; 3 assets
+funded in neither view) — 8/8 honestly reported `source="fallback"`, 8/8 passed
+groundedness. `nb02_audit_report_all_assets.py` ran the full report across all 95 real
+assets — mean/P95 funded counts matched Phase 4's own real results exactly (2/95, 44/95,
+in-notebook assertions passed), 42/95 assets where the two views disagree. **A real bug
+found and fixed on the first run**: the committed report's em-dash characters came out as
+`�` — `Path.write_text()` used this machine's platform-default encoding, not UTF-8, for a
+plain-text file (every other `write_text` call in this codebase writes `json.dumps`
+output, which is ASCII-safe by default and was never actually at risk — checked directly
+across every phase's notebooks before concluding this, not assumed). Fixed with an
+explicit `encoding="utf-8"` argument; confirmed correct on re-run.
+
+**This completes AEE's entire charter-defined phase sequence**: `00_charter` through
+`05_agent_reporting`, all five implementation phases run for real on real data, every
+genuine finding (null hazard ratio, farm-confound, degenerate zero-premium optimization,
+mean-vs-P95 allocation contrast, and now the encoding bug) caught and reported honestly
+rather than smoothed over.
+
+**Next**: stage everything (`src/aee_agent/`, both notebooks, the committed
+`AUDIT_REPORT.md`, `pyproject.toml`'s updated `packages` list, `docs/LIMITATIONS.md`,
+`NUMBERS.md`, this file, `CLAUDE.md`), show the file list, stop for approval, commit —
+then the same hash-can't-know-itself follow-up commit for `NUMBERS.md`'s pending cells.
