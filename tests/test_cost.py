@@ -1,6 +1,7 @@
 import pytest
 
 from aee_core.cost import (
+    EMERGENCY_PREMIUM_MULTIPLIER,
     RepairCostTable,
     categorize_event,
     cost_of_being_wrong,
@@ -128,3 +129,32 @@ def test_cost_of_being_wrong_always_returns_both_cases():
     assert set(result) == {"under_investment", "over_investment"}
     assert result["under_investment"] == pytest.approx(0.3 * 1000.0)
     assert result["over_investment"] == pytest.approx(0.7 * 5000.0)
+
+
+def test_emergency_premium_multiplier_default_preserves_existing_behavior(table):
+    """Backward compatibility: every Phase 1-3 call site omits
+    premium_multiplier, so the default (1.0) must reproduce the exact
+    pre-existing (unmultiplied) behavior."""
+    entry = table.lookup("Gearbox", "major_replacement")
+    assert emergency_repair_cost(entry) == emergency_repair_cost(entry, premium_multiplier=1.0)
+
+
+def test_emergency_repair_cost_scales_material_by_premium_multiplier(table):
+    entry = table.lookup("Gearbox", "major_replacement")
+    result = emergency_repair_cost(entry, premium_multiplier=3.0)
+    assert result["material"] == pytest.approx(entry.material_cost_eur * 3.0)
+    assert result["total"] == pytest.approx(entry.material_cost_eur * 3.0)
+
+
+def test_emergency_premium_with_multiplier_is_real_even_without_downtime_price(table):
+    """With a real premium applied, the premium is no longer None even
+    though downtime stays unpriced -- there's now a known, nonzero premium
+    from the material term alone."""
+    entry = table.fleet_aggregate("major_replacement")  # has elapsed_days
+    premium = emergency_premium(entry, premium_multiplier=3.0)
+    assert premium is not None
+    assert premium == pytest.approx(entry.material_cost_eur * 3.0 - entry.material_cost_eur)
+
+
+def test_emergency_premium_multiplier_constant_matches_wood_mackenzie_ratio():
+    assert EMERGENCY_PREMIUM_MULTIPLIER == pytest.approx(30_000 / 10_000)

@@ -219,32 +219,52 @@ def planned_repair_cost(entry: RepairCostEntry) -> float:
     return entry.material_cost_eur
 
 
+# Wood Mackenzie, "Unplanned wind turbine repairs to cost industry $8 billion
+# in 2019" (3 June 2019, see docs/DATA.md): ~$30,000/turbine/year unplanned
+# vs ~$10,000/turbine/year planned capital-component replacement -> ~3x.
+# This is a fleet-aggregate, onshore-weighted global figure -- a different
+# source than Carroll et al.'s own offshore data, used here as the best
+# available real, cited proxy for an emergency-vs-planned premium Carroll
+# et al. doesn't separately provide (their data is unscheduled repairs
+# only, with no scheduled-repair baseline to compare against). Not a
+# per-component-verified multiplier -- see
+# docs/adr/004-optimisation-formulation-and-emergency-premium.md.
+EMERGENCY_PREMIUM_MULTIPLIER = 3.0
+
+
 def emergency_repair_cost(
-    entry: RepairCostEntry, downtime_eur_per_day: float | None = None
+    entry: RepairCostEntry, downtime_eur_per_day: float | None = None, premium_multiplier: float = 1.0
 ) -> dict[str, float | bool | None]:
-    """Material cost (always known) + downtime-revenue-loss (None unless
-    both entry.elapsed_days and downtime_eur_per_day are supplied -- never
-    silently treated as zero). labour_excluded is always True: Carroll et
-    al.'s own figures exclude labour/travel/vessel cost, so this total is a
-    documented lower bound, not a complete emergency-repair cost."""
+    """Material cost x premium_multiplier (always known) + downtime-revenue-
+    loss (None unless both entry.elapsed_days and downtime_eur_per_day are
+    supplied -- never silently treated as zero). labour_excluded is always
+    True: Carroll et al.'s own figures exclude labour/travel/vessel cost, so
+    this total is a documented lower bound, not a complete emergency-repair
+    cost. premium_multiplier defaults to 1.0 -- every call site from
+    01_reliability_baseline/02_cost_modelling that doesn't pass it keeps its
+    exact original behavior; see EMERGENCY_PREMIUM_MULTIPLIER for the one
+    real, cited value 04_optimisation passes explicitly."""
+    material = entry.material_cost_eur * premium_multiplier
     downtime = None
     if entry.elapsed_days is not None and downtime_eur_per_day is not None:
         downtime = entry.elapsed_days * downtime_eur_per_day
-    total = entry.material_cost_eur + (downtime or 0.0)
+    total = material + (downtime or 0.0)
     return {
-        "material": entry.material_cost_eur,
+        "material": material,
         "downtime": downtime,
         "total": total,
         "labour_excluded": True,
     }
 
 
-def emergency_premium(entry: RepairCostEntry, downtime_eur_per_day: float | None = None) -> float | None:
+def emergency_premium(
+    entry: RepairCostEntry, downtime_eur_per_day: float | None = None, premium_multiplier: float = 1.0
+) -> float | None:
     """emergency total - planned cost. None propagates if downtime is
-    unpriced, rather than understating the premium by silently treating it
-    as zero."""
-    emergency = emergency_repair_cost(entry, downtime_eur_per_day)
-    if emergency["downtime"] is None and entry.elapsed_days is not None:
+    unpriced and premium_multiplier is 1.0 (no premium at all), rather than
+    understating the premium by silently treating it as zero."""
+    emergency = emergency_repair_cost(entry, downtime_eur_per_day, premium_multiplier)
+    if emergency["downtime"] is None and entry.elapsed_days is not None and premium_multiplier == 1.0:
         return None
     return emergency["total"] - planned_repair_cost(entry)
 

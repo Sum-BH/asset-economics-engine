@@ -45,3 +45,7 @@ chroma_db/
 # OS
 .DS_Store
 Thumbs.db
+
+# Local-only assistant working notes (not auto-loaded; check
+# .agent-notes/PARKING_NOTE.md if resuming a paused session)
+.agent-notes/

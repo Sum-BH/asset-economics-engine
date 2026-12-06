@@ -289,4 +289,64 @@ fixes needed. Full detail in ADR-003.
 **Next**: stage everything (`monte_carlo.py`, both notebooks, ADR-003, `docs/adr/README.md`,
 `docs/LIMITATIONS.md`, `NUMBERS.md`, this file, `CLAUDE.md`), show the file list, stop for
 approval, commit — then the same hash-can't-know-itself follow-up commit for `NUMBERS.md`'s
-pending cells. `04_optimisation` is next whenever the user resumes; not started now.
+pending cells.
+- Committed (`bae8051`) + the `NUMBERS.md` hash follow-up (`a6dd4cc`), pushed.
+
+## §10 — `04_optimisation` implementation (2026-12-05 to 2026-12-06, paused mid-phase overnight)
+
+Went through plan mode again, per the user's "continue" instruction. User warned of a
+time constraint mid-session and asked to stop; the session was parked with a written
+note (`.agent-notes/PARKING_NOTE.md`, gitignored) describing exactly what was verified
+vs. pending, rather than committing an incomplete phase — resumed the next day by reading
+that note and verifying it against the actual repo state before trusting it (confirmed
+exact match: same uncommitted files, same `origin/main` HEAD).
+
+**A real, mathematically-certain blocker found before designing anything** (this is the
+substantive finding of this phase, not a side note): with downtime/labour costs left
+unpriced (Phase 2's own twice-made decision), `emergency_cost == planned_cost` for every
+real asset, so `p_fail * emergency_cost < planned_cost` always, since `p_fail < 1` for
+all 95 assets. Confirmed empirically before building anything on it: funding is never
+cost-justified at any percentile up to P95, at any budget, for any asset. A pure
+expected-cost CP-SAT optimizer would trivially fund nothing regardless of budget size —
+checked, not assumed, and surfaced to the user directly rather than silently worked
+around. **Resolved per the user's explicit decision**: apply Wood Mackenzie's
+already-cited figures (`docs/DATA.md`, from Phase 2) as a real ~3x emergency-premium
+multiplier — added as a new, backward-compatible, optional `premium_multiplier` parameter
+to `aee_core.cost.emergency_repair_cost`/`emergency_premium` (default `1.0`, so Phase 2/3's
+already-committed figures are untouched; confirmed via the full pre-existing
+`tests/test_cost.py` suite passing unchanged).
+
+**A second real finding, checked before finalizing the notebook design**: even with the
+3x premium, only 2 of 95 real assets are ever cost-justified at the Monte Carlo mean
+(the charter's literal baseline) — a real, sparse, honestly-reportable result following
+directly from the fleet's narrow risk-score range (0.262-0.309) sitting near the
+premium's own 1/3 break-even point. At a risk-averse P95 view of the same distribution,
+79/95 become cost-justified — a dramatically different picture from the same data.
+Decided to report both as honest, contrasting views (mirroring Phase 1's pooled-vs-Farm-A
+sensitivity-check pattern) rather than silently picking one.
+
+**Built**: `src/aee_core/optimisation.py` (`solve_allocation` — CP-SAT 0/1 knapsack,
+`ortools.sat.python.cp_model`, already an installed dependency, confirmed importable at
+version 9.15.6755 in this venv); `src/aee_core/cost.py` gained
+`EMERGENCY_PREMIUM_MULTIPLIER = 3.0` and the additive `premium_multiplier` parameter.
+`tests/test_optimisation.py` (6 tests, hand-verified against a manual computation on a
+3-asset synthetic instance) + 4 new tests in `tests/test_cost.py` (backward-compatibility
++ scaling) — 59 tests total, all green; `ruff check` clean.
+
+**Verified for real**: `nb01_allocation_expected_cost_baseline.py` confirmed the solver's
+funded set exactly matches the directly-computed 2-asset cost-justified set (event 76,
+€210/€219.51; event 89, €2,241.56/€2,308.31), objective €1,481,329.59, `OPTIMAL`.
+`nb02_allocation_risk_averse_p95.py` confirmed 79/95 assets eligible at P95 (combined
+planned cost €1,462,551), solved a genuine, non-trivial 44/79 knapsack subset at a
+deliberately tight budget (30% of the eligible pool, €438,765) — including all 3 real
+major-replacement events (Farm A transformer €70,000, Farm A generator €60,000, Farm B
+gearbox €230,000) — objective €1,728,833.78, `OPTIMAL`, budget utilization 99.9998%. Both
+notebooks ran clean on the first try, no code fixes needed. Full detail in ADR-004, which
+also closes out every ADR number this program originally reserved for AEE (001-006 all
+now used).
+
+**Next**: stage everything (`cost.py`/`optimisation.py` changes, both notebooks, ADR-004,
+`docs/adr/README.md`, `docs/LIMITATIONS.md`, `NUMBERS.md`, this file, `CLAUDE.md`,
+`.gitignore`'s new `.agent-notes/` line), show the file list, stop for approval, commit —
+then the same hash-can't-know-itself follow-up commit for `NUMBERS.md`'s pending cells.
+`05_agent_reporting` is the only phase left after this.

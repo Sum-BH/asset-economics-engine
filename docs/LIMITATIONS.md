@@ -82,6 +82,27 @@ cost figures (real result: fleet-level total under-investment cost, mean EUR493,
 interval's width reflects Phase 1's own non-significant hazard-ratio finding, not a new
 source of uncertainty.
 
+## The emergency premium is a fleet-aggregate approximation, and the allocation is sensitive to it
+
+`04_optimisation` found, before building anything, that funding is never cost-justified
+at all (at any percentile up to P95, for any real asset, at any budget) without some
+premium making emergency repair cost exceed planned repair cost — Phase 2's figures alone
+don't have one, by design (downtime/labour/vessel cost were left unpriced). Resolved by
+applying Wood Mackenzie's already-cited ~3x ratio (`docs/DATA.md`) — a **global,
+onshore-weighted, fleet-aggregate figure from a different source than Carroll et al.'s own
+offshore material-cost data**, not a per-component-verified multiplier. Two real
+consequences worth stating plainly:
+- **The mean-based allocation is extremely sparse** (2 of 95 real assets) and sits right
+  at the edge of a mathematical knife's edge: the fleet's risk-score range (0.262-0.309)
+  is close to the 3x premium's own break-even point (`p_fail > 1/3`). A modestly
+  different premium (e.g. 2.5x or 3.5x) would plausibly change which, or how many, assets
+  qualify — this allocation should not be read as a precise, stable recommendation.
+- **The risk-averse P95 allocation funds 79/95 assets as eligible** (44 actually funded
+  at a deliberately tight 30%-of-pool budget) — a dramatically different picture from the
+  same underlying data and the same premium, reported alongside the mean result as a
+  contrast, not a replacement for it. See
+  `docs/adr/004-optimisation-formulation-and-emergency-premium.md`.
+
 ## Public-benchmark fleet, not a real operator's fleet
 
 This engine demonstrates a capital-allocation *method* on CARE to Compare's turbines, not

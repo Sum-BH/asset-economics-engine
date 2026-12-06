@@ -35,14 +35,17 @@ asset-economics-engine/
 ├── 03_monte_carlo/           # Monte Carlo fleet failure/cost simulation — implemented
 │   ├── nb01_parameter_uncertainty_and_convergence.py
 │   └── nb02_fleet_cost_distribution.py
-├── 04_optimisation/          # capital allocation optimisation (OR-Tools CP-SAT) — not started
+├── 04_optimisation/          # capital allocation optimisation (OR-Tools CP-SAT) — implemented
+│   ├── nb01_allocation_expected_cost_baseline.py
+│   └── nb02_allocation_risk_averse_p95.py
 ├── 05_agent_reporting/       # LangGraph agent explaining the recommendation — not started
 ├── src/aee_core/              # paths.py, data.py, covariate.py, survival.py, cost.py,
-│                               # monte_carlo.py
+│                               # monte_carlo.py, optimisation.py
 ├── docs/
 │   ├── adr/                  # 001 (survival model), 002 (cost structure), 003 (Monte
-│   │                          # Carlo), 005 (LLM abstraction), 006 (Phase-1 covariate +
-│   │                          # Weibull-PH parametrization); 004 reserved
+│   │                          # Carlo), 004 (optimisation + emergency premium), 005 (LLM
+│   │                          # abstraction), 006 (Phase-1 covariate + Weibull-PH
+│   │                          # parametrization) -- every reserved ADR number now used
 │   ├── series/                # SERIES.md, byte-identical across all three repos
 │   ├── DATA.md, LIMITATIONS.md
 └── scripts/check_vocab.py     # pre-commit hook target, byte-identical across all three repos
@@ -130,10 +133,10 @@ directly on this machine during this phase's setup, per above).
    pre-commit hook (`.githooks/pre-commit` → `scripts/check_vocab.py`) enforces this
    automatically.
 4. **Scope guardrail: work only on the current phase.** `00_charter`, `01_reliability_baseline`,
-   `02_cost_modelling`, and `03_monte_carlo` are done; don't add `04_optimisation`+ code
-   without an explicit instruction to start that phase — this program's W2 rule (never
-   work more than one phase ahead of what's actually been executed) applies here exactly
-   as it does in AIP.
+   `02_cost_modelling`, `03_monte_carlo`, and `04_optimisation` are done;
+   `05_agent_reporting` is the only phase left — don't add its code without an explicit
+   instruction to start it — this program's W2 rule (never work more than one phase
+   ahead of what's actually been executed) applies here exactly as it does in AIP.
 5. **`langchain-ollama` (or any provider-specific LLM client) must never return** to
    `pyproject.toml`'s `dependencies` — see `docs/adr/005-llm-provider-abstraction.md`.
 6. **Zero code coupling with AIP or SIE.** This engine may optionally read AIP's
