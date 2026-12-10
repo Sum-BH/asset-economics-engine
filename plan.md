@@ -512,3 +512,38 @@ changes, the regenerated `AUDIT_REPORT.md`, `tests/test_agent.py` additions,
 staged), cross-check AIP/SIE suites remain green, show the file list, stop for approval,
 commit — then the same hash-can't-know-itself follow-up commit for `NUMBERS.md`'s
 pending cells.
+- Committed (`770bbba`) + the `NUMBERS.md` hash follow-up (`8e921c8`), pushed. A further
+  small commit (`22c1403`) documented in `CLAUDE.md` that LLM reachability is per-machine
+  (Ollama install/models and the running server process, plus the local `.env` this
+  machine's `AEE_LLM_MODEL` lives in, don't travel with `git pull`).
+
+## §13 — Program-wide review before a machine switch (2026-12-10)
+
+User is switching to continue this program on their Desktop machine. Did a full sweep
+across all three repos (AIP, AEE, SIE) for anything stale before the switch — not just
+AEE. Found and fixed two stale pointers elsewhere in the program (AIP's
+`SESSION_LOG.md` still said "the next unstarted work... is AEE's `01_reliability_baseline`,"
+written before AEE existed yet; SIE's `plan.md` §4 heading still said "flagged, not yet
+checked" for a question actually resolved back in SIE's own Phase 2) — both corrected
+with the real, already-recorded resolution, not re-derived. SIE's `SESSION_LOG.md` was
+also missing its final "Committed" confirmation line, same gap AIP's own log had earlier
+in this program; added.
+
+**Confirmed via `git fetch` + `git status -sb` on all three repos**: AIP, AEE, and SIE
+are all clean and exactly in sync with `origin/main` — nothing uncommitted, nothing
+unpushed, anywhere in the program.
+
+**What won't transfer to the Desktop machine via `git pull`, confirmed not assumed**:
+the shared venv (`aip_aee_sie_venv/`, gitignored, lives only on this machine — rebuild via
+the exact `uv pip install -e` sequence in AIP's `CLAUDE.md`, never `uv sync`); this
+machine's Smart App Control state (no `duckdb`/`ortools` block found here, but AIP's own
+`CLAUDE.md` records that the *original* block was found on the Desktop specifically —
+check there fresh, don't assume either way); and the local LLM setup (Ollama's
+installed models, the running server process, and AEE's local gitignored `.env` with
+`AEE_LLM_MODEL=mistral` — none of this exists on a machine that's only ever run
+`git pull`, per the new `CLAUDE.md` note in §12 above).
+
+**Program-wide status**: all three repos (AIP, SIE, AEE) have completed their full
+charter-defined phase sequences. The one remaining open item across the whole program is
+AIP's own RAG corpus review (`asset-intelligence-platform/plan.md` §6) — deferred by the
+user until all three projects were built; that condition is now met.
