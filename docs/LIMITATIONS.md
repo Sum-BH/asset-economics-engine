@@ -98,10 +98,20 @@ consequences worth stating plainly:
   different premium (e.g. 2.5x or 3.5x) would plausibly change which, or how many, assets
   qualify — this allocation should not be read as a precise, stable recommendation.
 - **The risk-averse P95 allocation funds 79/95 assets as eligible** (44 actually funded
-  at a deliberately tight 30%-of-pool budget) — a dramatically different picture from the
-  same underlying data and the same premium, reported alongside the mean result as a
-  contrast, not a replacement for it. See
+  at a deliberately tight 30%-of-pool budget on the machine this was first measured on)
+  — a dramatically different picture from the same underlying data and the same premium,
+  reported alongside the mean result as a contrast, not a replacement for it. See
   `docs/adr/004-optimisation-formulation-and-emergency-premium.md`.
+- **The *specific* funded count at P95 is not guaranteed reproducible across machines —
+  found, not assumed, when re-running on a second machine (Desktop, 2026-12-10) returned
+  46/95 funded, not 44/95, at the exact same objective value (EUR1,728,833.78).** CP-SAT
+  only guarantees the optimal *objective*, not a unique optimal *solution* — when several
+  equally-good allocations exist (as they evidently do here), which one the solver returns
+  can depend on solver internals, not on anything this engine controls or should try to
+  pin down. Any claim naming a *specific* funded count should say which machine/run it
+  came from, not imply the asset-level allocation itself is deterministic across
+  reproductions — the objective value and the fact of sparsity vs. breadth are the stable,
+  reportable facts. See `plan.md` §14.
 
 ## LLM reachability — correction: a real local model is now used (2026-12-08)
 

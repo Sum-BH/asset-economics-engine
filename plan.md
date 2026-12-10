@@ -558,3 +558,67 @@ this program's history.
 charter-defined phase sequences. The one remaining open item across the whole program is
 AIP's own RAG corpus review (`asset-intelligence-platform/plan.md` §6) — deferred by the
 user until all three projects were built; that condition is now met.
+
+## §14 — Full real pipeline reproduced on the Desktop machine (2026-12-10)
+
+Per the user's explicit instruction to set up a local LLM on Desktop too, then reproduce
+and extend everything from the laptop here. All three repos were pulled to `origin/main`
+(AIP/SIE: doc-only commits; AEE: the full 5-phase series from §7-§13 above) and the
+shared venv rebuilt for AEE's real dependency set (`lifelines`, `ortools`, `mlflow`,
+`langgraph`, `fastapi`, `streamlit`, etc. — `ortools` confirmed blocked by this Desktop's
+own Smart App Control, same as AIP's own `CLAUDE.md` already documented; WSL2 handles it,
+no new investigation needed).
+
+**Local LLM, Desktop-specific setup, not assumed to carry over from the laptop**: Ollama
+was already installed on Desktop with several real models already on disk at
+`O:\my_workspace\models\ollama` (`OLLAMA_MODELS` already pointed there) — `qwen2.5:14b-
+instruct-q4_K_M` was tried first (already AEE's own documented reference model) and
+confirmed working, but the user wanted `mistral` specifically, matching the laptop's own
+choice — pulled fresh (4.4GB), confirmed working via a real chat completion through
+`aee_agent.narrate()` directly (not just a raw curl probe).
+
+**A real, multi-step networking problem, solved properly rather than routed around**:
+`aee_agent.graph` needs WSL2 (same `ormsgpack`/Smart App Control block SIE's own agent
+hit), but WSL2 couldn't reach Windows' Ollama (bound to `127.0.0.1`, not reachable from
+WSL2's default NAT networking even after enabling WSL2's "mirrored" networking mode +
+`hostAddressLoopback=true` — confirmed via direct connectivity tests at each step, not
+assumed fixed). Binding Ollama to `0.0.0.0` (exposing it to the whole LAN) was proposed
+and correctly declined by the session's own safety classifier — not routed around.
+**Resolved properly instead**: installed Ollama natively *inside* WSL2 itself (systemd
+service, GPU passthrough confirmed working via `nvidia-smi` inside WSL2), pointed its own
+`OLLAMA_MODELS` at the same shared `/mnt/o/my_workspace/models/ollama` directory so it
+reuses the already-downloaded `mistral` blob with no re-download, and stopped the
+Windows-side Ollama (no longer needed, since the agent code only ever runs via WSL2
+anyway — one LLM instance, not two). Confirmed end-to-end: ~5s per warm call, fully
+GPU-accelerated, from within WSL2.
+
+**Full pipeline reproduced for real, Phase 1 through Phase 5, re-downloading the dataset
+fresh (today's own earlier, now-superseded Farm-A-only attempt was cleaned up first)**:
+every real figure matched the laptop's own documented numbers almost exactly (95-row
+pooled cohort, 12/6/27 per-farm split, farm-normalized covariate separation, cost-of-
+being-wrong means, Monte Carlo convergence, mean-view allocation funded 2/95) — **with
+one real, diagnosed-not-guessed exception**: Phase 4's P95 allocation funded 46/95 assets
+here, not the laptop's 44/95, at the *identical* objective value (EUR1,728,833.78) —
+confirmed to be a genuine CP-SAT tie between multiple equally-optimal solutions, not a
+bug (same objective, different equally-valid vertex). `05_agent_reporting/
+nb02_audit_report_all_assets.py` had hardcoded the laptop's own specific tie-break
+outcome as an exact-match assertion (`n_funded_p95 == 44`), which this real (not
+erroneous) difference then failed. **Fixed, not bypassed**: removed the assertion on a
+non-reproducible tie-break, kept the genuinely stable check (mean-view count, which has
+reproduced exactly every time), added a real non-degeneracy check instead, and fixed a
+second, smaller issue found in the same pass -- the notebook's own `llm_reachable` field
+was hardcoded `False`, stale from before any real LLM existed; now computed from the
+report text itself.
+
+**Verified for real after the fix**: re-ran the full 95-asset report — 95/95 real
+`source="llm"` responses (0 fallbacks), groundedness passing, report 195,103 characters
+(close to the laptop's own 197,238 — real model prose varies run to run, as expected).
+Full test suite (75 tests) still green. AIP's and SIE's own suites re-confirmed green in
+the shared venv.
+
+**Pending a decision, not yet committed**: `05_agent_reporting/AUDIT_REPORT.md`
+(regenerated with Desktop's own real narratives) and the `nb02` assertion fix are
+currently uncommitted changes in the working tree, along with a new, previously-untracked
+`uv.lock` (AEE's own history has never actually committed one, unlike AIP's/SIE's) —
+whether to commit these, and whether to start tracking `uv.lock` here too, is the user's
+call, not assumed.
