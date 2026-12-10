@@ -125,6 +125,23 @@ it, `uv run`/`uv pip install` would silently create a separate `.venv` here inst
 using the shared one (same failure mode documented in AIP's `CLAUDE.md`, and reproduced
 directly on this machine during this phase's setup, per above).
 
+**LLM reachability is per-machine, like Smart App Control — check it fresh, don't assume
+either way (2026-12-08).** `05_agent_reporting`'s `aee_agent` calls a local LLM via
+`AEE_LLM_BASE_URL` (`http://localhost:11434/v1` by default, Ollama's own API shape).
+Whether that's actually reachable depends on two things that **do not travel with
+`git pull`**: Ollama being installed with models pulled (`C:\Users\<user>\.ollama\models`
+— on this machine: `mistral`, `phi4-mini`, `qwen2.5-coder:1.5b`, `qwen3:4b`, confirmed
+2026-12-08) and the `ollama serve` process actually running (it is not a persistent
+service by default on this machine — confirmed stopped, then started manually,
+`Start-Process ollama serve`). The actual model choice lives in a local, gitignored
+`.env` (`AEE_LLM_MODEL=mistral` here) — **a different machine needs its own `.env`**,
+checked against whatever models that machine actually has pulled, never assumed to
+match this one. Without any of this, `aee_agent.narrate` falls back to the rendered
+prompt automatically (`source="fallback"`, ADR-005's own locked contract) — safe either
+way, but the committed `05_agent_reporting/AUDIT_REPORT.md` was generated with a real
+model, and regenerating it on a machine without one reachable would silently produce the
+fallback version instead, not an error.
+
 ---
 
 ## Standing rules — never break these
