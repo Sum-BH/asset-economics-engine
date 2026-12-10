@@ -535,13 +535,24 @@ unpushed, anywhere in the program.
 
 **What won't transfer to the Desktop machine via `git pull`, confirmed not assumed**:
 the shared venv (`aip_aee_sie_venv/`, gitignored, lives only on this machine — rebuild via
-the exact `uv pip install -e` sequence in AIP's `CLAUDE.md`, never `uv sync`); this
-machine's Smart App Control state (no `duckdb`/`ortools` block found here, but AIP's own
-`CLAUDE.md` records that the *original* block was found on the Desktop specifically —
-check there fresh, don't assume either way); and the local LLM setup (Ollama's
-installed models, the running server process, and AEE's local gitignored `.env` with
-`AEE_LLM_MODEL=mistral` — none of this exists on a machine that's only ever run
-`git pull`, per the new `CLAUDE.md` note in §12 above).
+the exact `uv pip install -e` sequence in AIP's `CLAUDE.md`, never `uv sync` — that
+sequence's own missing "create the venv first" step was also found and fixed in this
+same review); this machine's Smart App Control state (no `duckdb`/`ortools` block found
+here, but AIP's own `CLAUDE.md` records that the *original* block was found on the
+Desktop specifically — check there fresh, don't assume either way); and the local LLM
+setup (Ollama's installed models, the running server process, and AEE's local
+gitignored `.env` with `AEE_LLM_MODEL=mistral` — none of this exists on a machine that's
+only ever run `git pull`, per the new `CLAUDE.md` note in §12 above).
+
+**One more real gap found and resolved by asking, not guessing**: this session worked
+from a completely different repo path (`c:\vscode_hywork\dsml_projects\...`, on a
+machine named `sumedh_laptop`) than the one AIP's `CLAUDE.md` WSL2 section documents
+(`O:\my_workspace\projects\...`). Confirmed directly with the user rather than silently
+"fixing" a path that might have been correct all along: Desktop's repos genuinely do
+live at the originally-documented `O:\my_workspace\projects\...` — that section needed
+no change; this laptop was simply a separate clone location. No action needed on
+Desktop for this specifically, but worth knowing why two different paths appear across
+this program's history.
 
 **Program-wide status**: all three repos (AIP, SIE, AEE) have completed their full
 charter-defined phase sequences. The one remaining open item across the whole program is
