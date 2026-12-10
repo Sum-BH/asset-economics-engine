@@ -237,3 +237,18 @@ def test_generate_audit_report_aggregates_real_shaped_cases(fixture_data_dir, mo
     assert "Event 1" in report
     assert "Event 2" in report
     assert "disagree: 1/2" in report
+
+
+def test_generate_audit_report_carries_the_cc_by_sa_notice(fixture_data_dir, monkeypatch):
+    """The report embeds real dataset-derived content (components, fault
+    descriptions) from CARE to Compare (CC BY-SA 4.0) -- the license
+    notice must survive any future change to the renderer, not just exist
+    today. See docs/DATA.md / plan.md Section 4 for the resolved question
+    this covers."""
+    import aee_agent.tools as tools_module
+
+    monkeypatch.setattr(tools_module, "paths", type("P", (), {"processed": fixture_data_dir})())
+    report = generate_audit_report([1, 2], dry_run=True)
+    assert "CC BY-SA 4.0" in report
+    assert "10.5281/zenodo.10958774" in report
+    assert "CARE to Compare" in report

@@ -177,11 +177,14 @@ explicitly. Results here should never be framed as "this is what a wind-farm ope
 should do" — only as "this is what this method recommends on this public benchmark, and
 here is how confident that recommendation can honestly be."
 
-## CC BY-SA 4.0 share-alike — open question, not yet resolved
+## CC BY-SA 4.0 share-alike — resolved (2026-12-10)
 
-See `docs/DATA.md`'s "CC BY-SA 4.0 — share-alike, not yet fully worked through" section.
-No derived data artifact (as opposed to code or results) has been published from this
-dataset yet, so this hasn't needed resolving — but it must be checked before one is.
+See `docs/DATA.md`'s "CC BY-SA 4.0 — share-alike, resolved" section for the full
+reasoning (checked against the license's own legal code; genuinely a gray area, resolved
+conservatively). `05_agent_reporting/AUDIT_REPORT.md` now carries its own CC BY-SA 4.0
+license notice (rendered by `aee_agent/report.py`, covered by a test so a future
+regeneration can't silently drop it) — scoped to that generated report only; the
+repository's own code stays MIT.
 
 ## No LLM runtime hardcoded — and no agent-reporting output exists yet
 

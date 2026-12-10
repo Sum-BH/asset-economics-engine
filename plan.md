@@ -40,13 +40,35 @@ items specific to this repo, both resolved in this P0 pass:
 Also corrected in this pass: the Zenodo identifier in earlier scope notes
 (`10958775`, off by one) → `10958774`, the correct concept DOI — see `docs/DATA.md`.
 
-## §4 — CARE to Compare license nuance flagged, not yet resolved
+## §4 — CARE to Compare license nuance flagged (2026-11-30), resolved (2026-12-10)
 
 CC BY-SA 4.0's share-alike clause may attach to derived *data* artifacts (not code, not
 results tables) published from this dataset. Not yet forced to resolve — no derived data
 artifact has been published — but flagged in `docs/DATA.md` and `docs/LIMITATIONS.md` so
 it's checked before `04_optimisation`/`05_agent_reporting` ships one, not discovered under
 deadline pressure.
+
+**Resolved later than intended** — `05_agent_reporting`'s `AUDIT_REPORT.md` shipped
+before this was actually checked. Per the user's explicit instruction to come back and
+resolve this specifically (while IMS and the RAG corpus review both stayed parked),
+fetched and read CC BY-SA 4.0's own legal code directly rather than reasoning from
+memory. **Finding: the license text draws no bright line between "a modified dataset"
+and "a report describing findings" — only a copyright-based test ("derived from or
+based upon the Licensed Material... in a manner requiring permission").** Facts/
+statistics alone would be a weak case, but `AUDIT_REPORT.md` carries real event
+components/fault descriptions traced to the dataset's own `event_description` field, not
+just aggregates — genuinely a gray area, not resolvable to a clean yes/no from the text
+alone, which is exactly what the original flag anticipated.
+
+**Resolution, the conservative one** (CC BY-SA imposes no real cost here — commercial use
+is already permitted, and this program already treats attribution as a given): added a
+license notice directly in `aee_agent/report.py`'s render function (not hand-patched into
+the committed `.md`, so a regeneration can't silently drop it — covered by a new test in
+`tests/test_agent.py`), attributing CARE to Compare and releasing the *report's own
+content* under CC BY-SA 4.0. Scoped to that one generated artifact; the repository's own
+code stays MIT. Re-ran `nb02_audit_report_all_assets.py` for real afterward so the
+committed report actually carries the notice. Full detail: `docs/DATA.md`/
+`docs/LIMITATIONS.md`.
 
 ## §5 — Environment state, honestly (2026-11-30)
 

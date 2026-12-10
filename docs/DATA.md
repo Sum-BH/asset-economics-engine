@@ -88,20 +88,37 @@ sensor CSVs) — these sources are external.
   sources a future session with different network access should retry directly, not as a
   source of any number used in this program.
 
-### CC BY-SA 4.0 — share-alike, not yet fully worked through
+### CC BY-SA 4.0 — share-alike, resolved (2026-12-10)
 
 Unlike AIP's two datasets (C-MAPSS, IMS — both "license not specified" / "other-license-
 specified," effectively unrestricted beyond attribution expectations), CARE to Compare's
 **share-alike** clause requires that *adaptations* of the data be released under the same
 or a compatible license, in addition to attribution. CC BY-SA permits commercial use, so it
-clears this program's dataset-ledger requirement, but "adaptation" under share-alike could
-plausibly extend to published derived data artifacts (e.g. processed features, labelled
-subsets) in a way it does not extend to code or to aggregate statistics/model weights
-reported in a paper. This program has not yet needed to publish a derived *data* artifact
-from this dataset, so the question hasn't been forced — but before `04_optimisation` or
-`05_agent_reporting` ships any data file (not code, not a results table) derived from CARE
-to Compare, confirm whether CC BY-SA's share-alike obligation attaches to it and license it
-accordingly. Flagged here so it isn't rediscovered under deadline pressure later.
+clears this program's dataset-ledger requirement. This was flagged at P0 as a question to
+check "before `04_optimisation` or `05_agent_reporting` ships any data file... derived from
+CARE to Compare" — `05_agent_reporting`'s `AUDIT_REPORT.md` shipped before that check
+actually happened; resolved now, not rediscovered under deadline pressure, but later than
+intended.
+
+**Checked directly against the license's own legal code**
+(creativecommons.org/licenses/by-sa/4.0/legalcode), not assumed: "Adapted Material" is
+material "derived from or based upon the Licensed Material" that is "translated, altered,
+arranged, transformed, or otherwise modified in a manner requiring permission under the
+Copyright and Similar Rights held by the Licensor." The license text draws no bright line
+between "a modified dataset" and "a report describing findings" — its only test is
+copyright-based. Facts and statistics computed from data are generally not independently
+copyrightable (weakening the case for pure aggregate figures), but `AUDIT_REPORT.md` is not
+pure aggregate — it carries specific real event components and fault descriptions (e.g.
+"Transformer," "Gearbox") traced back to the dataset's own `event_description` field,
+alongside computed costs/risk scores per real event ID. **This is genuinely a gray area,
+not resolvable to a clean yes/no from the license text alone.**
+
+**Resolution, the conservative one, since CC BY-SA imposes no real cost here**: rather than
+litigate the narrower case for exemption, `AUDIT_REPORT.md` itself now carries a license
+notice (rendered by `aee_agent/report.py`, not hand-edited into the committed file, so a
+regeneration can't silently drop it — covered by `tests/test_agent.py`) attributing CARE to
+Compare and releasing the report's own content under CC BY-SA 4.0. This is scoped to the
+generated report only — the repository's own code stays MIT (`LICENSE`), unaffected.
 
 **Still moot for `02_cost_modelling` specifically**, confirmed again for this phase:
 `cost_structure.json` and `cost_of_being_wrong.csv` stay under git-ignored `data/processed/`

@@ -1,8 +1,9 @@
 """Audit report generation (Phase 5) -- aggregates and renders Phase 1-4's
 own real findings. No new evidence-gathering or narration logic lives
 here; this module only runs the existing graph across a case list and
-formats the results. Mirrors SIE's own sie_agent.report precedent --
-independently implemented, zero code coupling, see docs/series/SERIES.md.
+formats the results. Mirrors the sibling repo's own agent-report module
+precedent -- independently implemented, zero code coupling, see
+docs/series/SERIES.md.
 """
 
 from __future__ import annotations
@@ -88,6 +89,23 @@ def generate_audit_report(event_ids: list[int], dry_run: bool = True) -> str:
         (
             f"Generated {datetime.now(UTC).isoformat()} by `aee_agent` (ADR-005). Explains "
             f"Phase 4's two real allocation decisions for {len(cases)} real assets."
+        ),
+        "",
+        "## Data source and license",
+        "",
+        (
+            "This report contains content derived from **CARE to Compare** (Gück, Roelofs, "
+            "Faulstich, \"CARE to Compare: A Real-World Benchmark Dataset for Early Fault "
+            "Detection in Wind Turbine Data,\" *Data* 2024, 9, 138; Zenodo concept DOI "
+            "10.5281/zenodo.10958774), licensed CC BY-SA 4.0 -- per-event components, fault "
+            "descriptions, and figures computed from real labelled events, not just aggregate "
+            "statistics. Resolving an open question this program flagged at its own P0 charter "
+            "(see `docs/DATA.md`/`plan.md` §4): rather than argue the narrower case that "
+            "computed figures fall outside the dataset's share-alike clause, **this report's own "
+            "content is released under CC BY-SA 4.0** -- attribute CARE to Compare and this "
+            "repository, and share any adaptation of this report under the same or a compatible "
+            "license. This notice covers this generated report only; the repository's own code "
+            "stays MIT (see `LICENSE`)."
         ),
         "",
         "## Summary",
