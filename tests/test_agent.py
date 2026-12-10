@@ -105,19 +105,84 @@ def test_narrate_unreachable_endpoint_falls_back_never_raises(monkeypatch):
     assert result["text"] == render_prompt(ev)
 
 
-def test_grounded_passes_when_event_id_and_component_present():
+def test_narrate_enforces_a_real_wall_clock_deadline(monkeypatch):
+    """Real bug regression: a server that keeps trickling bytes never
+    trips requests' own per-read timeout, so a call could run for hours
+    (confirmed directly: a real 95-call batch hung for 2.5 real hours with
+    near-zero process CPU time, while the server itself still answered an
+    unrelated fresh request normally). narrate() must return within
+    `timeout` seconds of real time regardless of what the socket is doing."""
+    import time
+
+    import aee_agent.narrate as narrate_module
+
+    def slow_post(prompt, model, timeout):
+        time.sleep(5)  # longer than the 1s deadline below
+        return "too slow"
+
+    monkeypatch.setattr(narrate_module, "_post_chat_completion", slow_post)
+    ev = Evidence(event_id=1, component="Gearbox")
+
+    t0 = time.monotonic()
+    result = narrate(ev, timeout=1)
+    elapsed = time.monotonic() - t0
+
+    assert result["source"] == "fallback"
+    assert elapsed < 3, f"narrate() should return near the 1s deadline, took {elapsed:.1f}s"
+
+
+def test_grounded_passes_when_component_present():
     ev = Evidence(event_id=1, component="Gearbox")
     assert grounded("Event 1 concerns a Gearbox failure risk.", ev)
 
 
-def test_grounded_fails_when_event_id_missing():
-    ev = Evidence(event_id=1, component="Gearbox")
-    assert not grounded("This concerns a Gearbox failure risk.", ev)
+def test_grounded_passes_on_real_prose_that_never_cites_the_raw_id():
+    """Real-data regression: a real mistral narrative for event 76
+    ('Pitch/Hyd') described the asset as "the Pitch/Hyd component of wind
+    turbine farm C" -- correctly grounded, but never wrote "76" anywhere.
+    The check must not penalize this."""
+    ev = Evidence(event_id=76, component="Pitch/Hyd")
+    text = (
+        "The asset in question is the Pitch/Hyd component of wind turbine farm C. "
+        "Both expected-cost and risk-averse views recommend funding preventive maintenance."
+    )
+    assert grounded(text, ev)
+    assert str(ev.event_id) not in text  # confirms this case actually exercises the fix
 
 
 def test_grounded_fails_when_component_missing():
     ev = Evidence(event_id=1, component="Gearbox")
     assert not grounded("Event 1 concerns a generic failure risk.", ev)
+
+
+def test_grounded_is_case_insensitive():
+    """Real-data regression: real narratives for events 68/40/72 wrote
+    "the transformer"/"the generator"/"the gearbox" in lowercase mid-
+    sentence against components stored as "Transformer"/"Generator"/
+    "Gearbox" -- 3 of 8 real demo cases failed on exactly this before the
+    fix."""
+    ev = Evidence(event_id=68, component="Transformer")
+    text = "The flagged wind turbine transformer in Farm A requires a decision."
+    assert grounded(text, ev)
+
+
+def test_grounded_treats_fleet_aggregate_as_no_real_component():
+    """fleet_aggregate is aee_core.cost.RepairCostTable's own internal
+    sentinel label for unmapped/normal events, not a real physical
+    component -- no real narrative should be expected to say it
+    literally. A real narrative for event 89 correctly paraphrased it as
+    "fleet aggregate" (a reasonable rendering of an internal string, not
+    an ungrounded claim); this must pass regardless of exact wording."""
+    ev = Evidence(event_id=89, component="fleet_aggregate")
+    assert grounded("This is a wind turbine fleet aggregate in Farm C.", ev)
+    assert grounded("This mentions nothing about any component at all.", ev)
+
+
+def test_grounded_passes_when_no_component_to_check_against():
+    """An unmapped/normal event has no real component -- nothing specific
+    to hold the narrative accountable to, so it can't fail this check."""
+    ev = Evidence(event_id=999, component=None)
+    assert grounded("Anything at all.", ev)
 
 
 def test_build_graph_with_injected_fake_dependencies_runs_end_to_end():
@@ -148,6 +213,20 @@ def test_format_case_renders_expected_markdown_shape():
     assert "Gearbox" in text
     assert "a test caveat" in text
     assert "not available" in text  # fallback source must say so, not disguise it
+
+
+def test_format_case_embeds_the_real_narrative_text_for_llm_source():
+    """Real bug regression: a source='llm' case must show its actual
+    narrative text, not a 'see raw results' placeholder that points
+    nowhere -- the original version of this function said that while
+    nothing anywhere actually persisted the text."""
+    case_report = {
+        "evidence": Evidence(event_id=1, component="Gearbox").model_dump(),
+        "narrative": {"text": "This is the real generated explanation.", "source": "llm"},
+    }
+    text = format_case(case_report)
+    assert "This is the real generated explanation." in text
+    assert "see raw results" not in text
 
 
 def test_generate_audit_report_aggregates_real_shaped_cases(fixture_data_dir, monkeypatch):

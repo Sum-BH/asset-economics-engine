@@ -5,11 +5,16 @@
 # computed decision) on a small, real, illustrative set of cases: the 2
 # assets funded at the expected-cost baseline, 3 assets funded only at the
 # risk-averse P95 view (including real major-replacement events), and 3
-# assets funded in neither view. Confirms `source="fallback"` is reported
-# honestly (no local LLM reachable on this machine, confirmed directly via
-# `curl` before this was built) and that every narrative passes the
-# groundedness check. Conversion target: `aee_agent/graph.py` +
-# `aee_agent/evaluation.py` (both already real modules).
+# assets funded in neither view. A real local LLM (mistral, via Ollama) is
+# reachable on this machine as of 2026-12-08 (it wasn't on 2026-12-05/06,
+# when this phase was first built -- confirmed honestly each time, not
+# assumed either way) -- every case's `source` is reported exactly as
+# measured, whichever it comes back as, and every narrative must still
+# pass the groundedness check (`aee_agent/evaluation.py`, itself corrected
+# after a real narrative here exposed a design flaw in the original
+# check — see that module's docstring). Conversion target:
+# `aee_agent/graph.py` + `aee_agent/evaluation.py` (both already real
+# modules).
 
 # %%
 from aee_agent.evaluation import grounded
@@ -56,11 +61,12 @@ for event_id in DEMO_CASES:
 # ## 3. Verify real findings, not assumed
 
 # %%
+n_llm = sum(1 for r in results if r["source"] == "llm")
 n_fallback = sum(1 for r in results if r["source"] == "fallback")
 n_grounded = sum(1 for r in results if r["grounded"])
-print(f"\n{n_fallback}/{len(results)} cases used the honest fallback (no live LLM reachable)")
+print(f"\n{n_llm}/{len(results)} cases got a real LLM response, {n_fallback}/{len(results)} fell back")
 print(f"{n_grounded}/{len(results)} cases passed the groundedness check")
 
-assert n_fallback == len(results), "no local LLM is reachable on this machine -- every case must fall back"
+assert n_llm + n_fallback == len(results), "every case must report one of the two known sources"
 assert n_grounded == len(results), "every narrative must be grounded in its own evidence"
 print("\nNB01 complete.")

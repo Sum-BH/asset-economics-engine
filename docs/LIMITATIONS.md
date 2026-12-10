@@ -103,15 +103,61 @@ consequences worth stating plainly:
   contrast, not a replacement for it. See
   `docs/adr/004-optimisation-formulation-and-emergency-premium.md`.
 
-## No live LLM reachable — every narrative is the rendered evidence prompt
+## LLM reachability — correction: a real local model is now used (2026-12-08)
 
-`05_agent_reporting`'s `aee_agent` confirmed directly (not assumed) that no local LLM
-endpoint is reachable on this machine (`curl` to `AEE_LLM_BASE_URL` failed; every one of
-the 95 real assets' narration calls returned `source="fallback"`). Every narrative in the
-committed `05_agent_reporting/AUDIT_REPORT.md` is the rendered evidence prompt itself,
-reported honestly via that `source` field — never disguised as an actual model response.
-The report's real value, with or without a live LLM, is the structured per-asset
-evidence and caveats above the narrative line, not the narrative text itself.
+`05_agent_reporting` originally found (2026-12-05/06) that no local LLM endpoint was
+reachable on this machine, and every narrative honestly reported `source="fallback"`.
+**That has changed, confirmed directly, not assumed**: the user pointed out real Ollama
+models already pulled on this machine (`mistral`, `phi4-mini`, `qwen2.5-coder:1.5b`,
+`qwen3:4b`) — the Ollama server process just wasn't running. Started it, confirmed a real
+chat completion, set `AEE_LLM_MODEL=mistral` in a local (gitignored) `.env`, and
+re-ran both notebooks for real. `05_agent_reporting/AUDIT_REPORT.md` now contains genuine
+model-generated narratives (`source="llm"`), not the rendered prompt.
+
+**Two real bugs in the groundedness check (`aee_agent/evaluation.py`) were found and
+fixed only once a real model was actually used** — the module's own original docstring
+had already flagged this as untested: (1) the check required the raw numeric `event_id`
+to appear literally in the text; real prose describes the asset ("the Pitch/Hyd component
+of wind turbine farm C") but never echoes an internal identifier — fixed by checking only
+the component. (2) Even after that fix, 5 of 8 real demo narratives still failed: models
+write common-noun components in lowercase mid-sentence ("the gearbox...", "the flagged
+wind turbine generator...") against an exact-case stored value ("Gearbox"/"Generator") —
+fixed with a case-insensitive comparison; and `component="fleet_aggregate"` is an
+internal code-level sentinel (`aee_core.cost.RepairCostTable.fleet_aggregate`'s own label
+for unmapped/normal events), not a real physical component name — no real narrative
+should be expected to say it literally, so it's now treated the same as no component at
+all. Both fixes are covered by new tests built directly from the real failing text, not
+guessed.
+
+**A third real bug, found reviewing the regenerated report, not run-related**:
+`aee_agent/report.py`'s `format_case` said a real narrative's text could be found "in
+raw results" — but nothing anywhere actually persisted it; it was generated, evaluated,
+then discarded. Harmless while every narrative was the tautological fallback (worth
+omitting, since it just repeated the evidence already shown above it) but a real gap
+once genuine prose existed to show — the plain-language explanation *is* this phase's
+whole charter purpose. Fixed: a `source="llm"` case now embeds its actual text as a
+markdown blockquote.
+
+**A fourth real bug, operational**: regenerating the report to pick up that fix, a real
+95-call batch run hung for 2.5 real hours before being stopped. Diagnosed directly, not
+guessed: the stuck process had used only a few seconds of actual CPU time across those
+2.5 elapsed hours (blocked on I/O, not computing), while the Ollama server itself
+answered a fresh, unrelated request normally in the same window. Real cause: `requests`'
+own `timeout` argument bounds the gap *between* socket reads, not a call's total
+wall-clock duration — a server trickling bytes slowly (plausibly worsened by several ad
+hoc interactive test calls run against the same single-request-at-a-time local server
+while the batch was supposedly in flight, a mistake not repeated on the next attempt)
+never trips it, however long the whole call actually takes. Fixed `aee_agent/narrate.py`
+with a genuine wall-clock deadline (`ThreadPoolExecutor.submit(...).result(timeout=...)`)
+— the function now always returns within `timeout` seconds of real time, falling back
+if exceeded, regardless of what the socket is doing. The report committed in this repo
+is from the run after this fix, with zero fallbacks across all 95 real cases.
+
+A live model doesn't resolve any of this phase's other documented gaps: narratives still
+only know what `gather_evidence` reads from Phases 1-4's own real files (materials-only
+lower bound, the fleet-aggregate premium approximation, the relative-not-calendar-year
+risk framing) — a real model can write better prose, it cannot supply evidence this
+engine never measured.
 
 ## Public-benchmark fleet, not a real operator's fleet
 
