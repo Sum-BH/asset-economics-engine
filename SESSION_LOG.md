@@ -31,3 +31,47 @@ decisions and rationale) — this records mechanics and sequence.
   pattern as every stage in this program so far. Phase 1 implementation (actual survival
   modelling code against CARE to Compare) is explicitly the next thing to ask about
   starting, not to start unprompted.
+
+---
+
+- **Catch-up entry: Phases 1-5 built and run, then reproduced on a second machine
+  (2026-12-03 to 2026-12-13).** This log skipped from the P0 charter straight to here;
+  `plan.md` §7-§16 is the authoritative record for everything in between. In short, every
+  implementation phase was completed against the real CARE to Compare data — all 95
+  labelled datasets across all 3 farms, not a sample: `01_reliability_baseline` (pooled
+  Weibull-AFT, plus a **farm-level confound found and corrected** — the raw composite
+  covariate separated the farms far more than it separated healthy from faulty assets),
+  `02_cost_modelling` (published per-component costs, applied to all 45 real anomaly
+  events after human review), `03_monte_carlo`, `04_optimisation` (CP-SAT), and
+  `05_agent_reporting` — which produced the committed 2,139-line `AUDIT_REPORT.md`, the
+  one deliberate exception to `data/`'s gitignore. 76 tests, 19 measured figures.
+- **Real local LLM, then the CC BY-SA question (2026-12-08 / 2026-12-12).** A real
+  `mistral` endpoint was found and wired in, so the report's narratives are genuine model
+  output, not fallbacks (`plan.md` §12). The dataset's share-alike clause was then
+  resolved by reading the actual licence text rather than reasoning from memory: the
+  report now carries its own CC BY-SA notice, rendered in `aee_agent/report.py` so a
+  regeneration cannot silently drop it, while the repo's own code stays MIT (`plan.md`
+  §4).
+- **Reproduced end-to-end on the Desktop machine (2026-12-10).** Figures matched, with
+  one genuine difference worth keeping rather than hiding: the P95 allocation funded 46
+  assets there versus 44 on the laptop, at an **identical objective value** — a real tie
+  between equally-optimal CP-SAT solutions. A hardcoded `== 44` assertion in `nb02` was
+  relaxed to check what is actually guaranteed stable (`plan.md` §14).
+- **README said implementation had not started (2026-12-13).** The status section still
+  read *"`01_reliability_baseline` onward have not started implementation yet."* All five
+  phases were done and pushed. This was the most damaging stale text in the program — the
+  one section a reader opens told them nothing had been built. Rewritten around what the
+  engine actually produced, with every figure re-read out of `NUMBERS.md`'s own columns,
+  and the Stack/Hardware sections corrected from Qwen to `mistral`, the model actually
+  used (`plan.md` §15).
+- **`CLAUDE.md`'s LLM section fixed, on explicit instruction (2026-12-13).** That file
+  bars modification without it, so the stale Qwen cross-reference was flagged first and
+  fixed only once asked. Verifying the Desktop half before documenting it surfaced a live
+  problem: the WSL2 Ollama service was **crash-looping, 28 restarts deep**, unable to bind
+  `11434` because mirrored WSL2 networking makes the Windows server's port unbindable from
+  WSL2 while still not being reachable from it. Fixed by giving the WSL2 service its own
+  port (`11435`) via a systemd drop-in that also points at the shared Windows-side model
+  store, with this machine's `.env` updated to match; service now `enabled`, so it
+  survives a reboot. Verified with a real `narrate()` call returning `source="llm"`
+  (`plan.md` §16).
+- **Next**: nothing pending in this repo. Both machines are reconciled and pushed.

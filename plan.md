@@ -670,9 +670,60 @@ in `AUDIT_REPORT.md` on both machines. Corrected, with the measured per-call lat
 (~5s warm on the workstation, ~48s on the laptop, ~90s cold) in place of a VRAM-fit claim
 that was never measured.
 
-**Not changed, deliberately:** `CLAUDE.md` line 87 cross-references the README's old
-"Ollama (Qwen 2.5 14B Q4)" wording and is now stale as a result. `CLAUDE.md` carries its
-own "do not modify without explicit instruction" rule, so it is flagged for the repo
-owner rather than edited here. `docs/adr/005` also mentions Qwen, but only as the example
-of a reference model one might switch away from — which is what happened, so the ADR
-reads correctly as the historical record it is meant to be.
+**`CLAUDE.md` line 87 was flagged here rather than edited, then fixed on instruction.**
+It cross-referenced the README's old "Ollama (Qwen 2.5 14B Q4)" wording and went stale the
+moment the README changed. `CLAUDE.md` carries its own "do not modify without explicit
+instruction" rule, so it was left alone and raised with the repo owner, who then asked for
+it directly — **resolved in §16, in the same pass.** `docs/adr/005` also mentions Qwen, but
+only as the example of a reference model one might switch away from — which is what
+happened, so the ADR reads correctly as the historical record it is meant to be and was
+not touched.
+
+---
+
+## §16 — `CLAUDE.md`'s stale Qwen cross-reference fixed, on instruction (2026-12-13)
+
+§15 flagged this rather than fixing it, because `CLAUDE.md` says in its own banner: *"Do
+not modify it without explicit instruction."* The repo owner then gave that instruction,
+which is the condition the rule names, so it was fixed.
+
+The "Never hardcode an LLM runtime" block pointed at `README.md`'s mention of *"Ollama
+(Qwen 2.5 14B Q4)"* as naming the reference model. That string no longer exists in the
+README. It now points at "`mistral` via Ollama", records that this is the model the repo
+owner asked for specifically and the one that produced every narrative in the committed
+`AUDIT_REPORT.md` on both machines, and keeps the old string visible as a marker — so a
+future session that finds "Qwen 2.5 14B Q4" anywhere recognises it as stale rather than
+treating it as the current reference. The rule the block exists to state — model choice is
+configuration, never code — is unchanged.
+
+Every other Qwen mention in the repo was checked and deliberately left: `CLAUDE.md` line
+136 and `docs/LIMITATIONS.md` list the models actually pulled on the laptop (including
+`qwen2.5-coder:1.5b` and `qwen3:4b`), which is a factual per-machine inventory, not a
+reference-model claim; `plan.md` §12 and §14 are historical record; and `docs/adr/005`
+cites Qwen only as the example of a model one might switch away from, which is exactly
+what happened.
+
+**The same section's Desktop gap was then also fixed, on a second instruction.** It
+described Ollama only as a Windows process started with `Start-Process ollama serve`,
+which is the laptop's situation and not this machine's. Verifying it before writing the
+note turned up something worse than stale prose: the WSL2 Ollama service was in a
+**crash-restart loop, 28 restarts deep**, failing with `listen tcp 127.0.0.1:11434: bind:
+address already in use`. Mirrored WSL2 networking — enabled earlier specifically to try to
+reach the Windows server — shares the port namespace far enough to make `11434`
+unbindable from inside WSL2, while connections from WSL2 to it still time out
+(re-confirmed with the WSL2 service stopped, so it was not self-interference). The port
+was held by a Windows `ollama.exe` that the tray app silently respawns when killed, so
+contending for it was never going to work.
+
+Resolved by giving the WSL2 service its own port rather than fighting for that one: a
+systemd drop-in setting `OLLAMA_HOST=127.0.0.1:11435` alongside
+`OLLAMA_MODELS=/mnt/o/my_workspace/models/ollama` (the same store the Windows install
+uses, so no model is downloaded twice), with this machine's gitignored `.env` pointing at
+`http://localhost:11435/v1`. The service is now `enabled`, so unlike the laptop's
+manually-started server it survives a reboot. Verified end-to-end: a real `narrate()` call
+returned `source="llm"`. One self-inflicted trap is recorded in `CLAUDE.md` because it
+cost real time here — the drop-in holds both variables, and rewriting it with `tee` to set
+one drops the other, after which the service starts cleanly while reporting no models at
+all.
+
+**Verified:** 76 passing tests, ruff clean, vocabulary and coupling hook clean.

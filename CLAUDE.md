@@ -84,8 +84,11 @@ this machine specifically (see below).
 provider-specific client anywhere — see `docs/adr/005-llm-provider-abstraction.md`. All LLM
 calls go through either a local OpenAI-compatible endpoint or raw HTTP with a deterministic
 fallback (`.env.example`'s `AEE_LLM_*` variables). Model choice is configuration, never
-code. `README.md`'s mention of "Ollama (Qwen 2.5 14B Q4)" names the reference model used to
-validate the pipeline locally, not a pinned runtime.
+code. `README.md`'s mention of "`mistral` via Ollama" names the reference model used to
+validate the pipeline locally, not a pinned runtime — it is the model the repo owner asked
+for specifically, and the one that produced every narrative in the committed
+`AUDIT_REPORT.md` on both machines. Earlier revisions of that README named Qwen 2.5 14B Q4
+instead; if you find that string anywhere, it is stale (see `plan.md` §15).
 
 ---
 
@@ -141,6 +144,35 @@ prompt automatically (`source="fallback"`, ADR-005's own locked contract) — sa
 way, but the committed `05_agent_reporting/AUDIT_REPORT.md` was generated with a real
 model, and regenerating it on a machine without one reachable would silently produce the
 fallback version instead, not an error.
+
+**Desktop machine: Ollama runs inside WSL2, on port 11435, not 11434 (2026-12-13).** This
+is the second machine's entry in the same per-machine record, and it does *not* work like
+the laptop's. Three facts, each verified on the machine rather than assumed:
+
+1. `aee_agent.graph` imports `langgraph`, whose transitive `ormsgpack` is blocked by Smart
+   App Control here — so anything that builds the real graph **must run under WSL2**, the
+   same resolution AIP's `CLAUDE.md` documents for `duckdb`/`ortools`.
+2. A Windows-side Ollama is **not reachable from WSL2**, checked twice, including after
+   enabling WSL2 mirrored networking (`.wslconfig`, `networkingMode=mirrored`) specifically
+   to try to make it reachable. Mirrored mode shares the port namespace far enough that
+   `127.0.0.1:11434` becomes **unbindable** from inside WSL2 while still not being
+   *connectable* from inside WSL2 — the worst of both.
+3. So WSL2 runs its own Ollama as an enabled `systemd` service on **`127.0.0.1:11435`**,
+   which coexists with the Windows one instead of contending for its port. Being
+   `enabled`, it survives a reboot — unlike the laptop's manually-started server.
+
+The two settings live in a drop-in at `/etc/systemd/system/ollama.service.d/override.conf`:
+`OLLAMA_HOST=127.0.0.1:11435` and `OLLAMA_MODELS=/mnt/o/my_workspace/models/ollama`. That
+store is the **same directory the Windows install uses**, so a model pulled on either side
+is visible to both and is never downloaded twice. **Gotcha, learned the hard way:** that
+drop-in holds both variables — rewriting it with `tee` to change one silently drops the
+other, and the service then starts cleanly while reporting an empty model list.
+
+This machine's `.env` therefore reads `AEE_LLM_BASE_URL=http://localhost:11435/v1` with
+`AEE_LLM_MODEL=mistral`. `.env.example` deliberately still shows the `11434` default: the
+port is per-machine configuration, exactly like the model name, and neither belongs in
+code (ADR-005). Verified end-to-end after the change: a real `narrate()` call returned
+`source="llm"`, not a fallback.
 
 ---
 
