@@ -20,17 +20,18 @@ or synthetic data only — no proprietary plant data.
 ## Stack
 
 Python, [lifelines](https://lifelines.readthedocs.io/), NumPy/Numba, OR-Tools CP-SAT, DuckDB,
-MLflow, LangGraph, a local OpenAI-compatible LLM endpoint (reference model: Qwen 2.5 14B Q4
-via Ollama — provider is config, never a pinned dependency; see
-[ADR-005](docs/adr/005-llm-provider-abstraction.md)), FastAPI, Streamlit.
+MLflow, LangGraph, a local OpenAI-compatible LLM endpoint (reference model: `mistral` via
+Ollama, 4.4GB on disk — both the provider and the model are configuration, never a pinned
+dependency; see [ADR-005](docs/adr/005-llm-provider-abstraction.md)), FastAPI, Streamlit.
 
 ## Hardware
 
 - Early phases (0-2): laptop-portable, CPU only.
 - Monte Carlo / optimisation (3-4): benefits from the RTX 4060 Ti 16GB workstation for
   Numba-accelerated simulation throughput.
-- Agent reporting (5): local Ollama inference, works on either machine (Qwen 2.5 14B Q4
-  fits in 16GB VRAM on the workstation; smaller quant for laptop-only runs).
+- Agent reporting (5): local Ollama inference, validated on both machines with the same
+  `mistral` model — measured at ~5s per warm call on the 16GB workstation and ~48s on the
+  4GB laptop (~90s for the first, cold call).
 
 ## Data
 
@@ -41,10 +42,37 @@ engine's locked ledger; no proprietary asset data is used or committed. Full pro
 
 ## Status
 
-P0 (charter) complete — problem framing, dataset scope, and the one locked modelling
-decision ([ADR-001](docs/adr/001-survival-model-care-to-compare.md)) are written up in
-[00_charter](00_charter) and [docs/adr](docs/adr). `01_reliability_baseline` onward have
-not started implementation yet.
+**All 5 implementation phases complete** (phases 1-5, after the P0 charter), every one
+run on the real CARE to Compare data — all 95 labelled datasets across all 3 farms, not a
+sample. 76 passing tests and 19 measured figures in [NUMBERS.md](NUMBERS.md), each with
+the command, commit and device behind it.
+
+What it actually produced:
+
+- a Weibull-AFT fit pooled across all 3 farms (shape rho = 1.309), plus a Farm A
+  sensitivity check — and a **farm-level confound found and corrected** along the way: the
+  raw composite covariate separated the farms (Farm A ~8-10, Farm C ~45-50) far more than
+  it separated healthy from faulty assets, so it is normalized within farm
+- repair costs by component and severity taken from published industry figures
+  (Carroll et al., *Wind Energy* 19(6), 2016 — ~350 turbines, 1,768 turbine-years;
+  gearbox replacement EUR230,000 / 231h), applied to all 45 real anomaly events after
+  human review. These are cited, not measured here, and `NUMBERS.md` labels them so
+- the headline number this engine exists to produce — the **cost of being wrong**: a mean
+  of **EUR5,180 per asset** under-invested, and **EUR493,802 across the fleet**, with a 90%
+  interval of [EUR418,374, EUR570,768] from 1,000 Monte Carlo draws
+- a CP-SAT budget allocation that funds only **2 of 95 assets** on expected cost, but
+  **44 of 95** on a risk-averse P95 view — the gap between those two answers *is* the
+  finding, not a discrepancy to reconcile
+- a **2,139-line audit report** ([05_agent_reporting/AUDIT_REPORT.md](05_agent_reporting/AUDIT_REPORT.md))
+  covering all 95 assets, narrated by a real local LLM — 95/95 genuine responses, zero
+  fallbacks, every one groundedness-checked
+
+The whole pipeline was then **reproduced end-to-end on a second machine**, which surfaced
+a real result worth keeping: the P95 allocation funded 46 assets there rather than 44, at
+an identical objective value — a genuine tie between equally-optimal CP-SAT solutions, not
+a bug. See [plan.md](plan.md) for that and every other decision, including the negative
+ones, and [docs/LIMITATIONS.md](docs/LIMITATIONS.md) for what these figures do not
+support.
 
 ## License
 

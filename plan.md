@@ -644,3 +644,35 @@ currently uncommitted changes in the working tree, along with a new, previously-
 `uv.lock` (AEE's own history has never actually committed one, unlike AIP's/SIE's) —
 whether to commit these, and whether to start tracking `uv.lock` here too, is the user's
 call, not assumed.
+
+---
+
+## §15 — README corrected: it still said implementation had not started (2026-12-13)
+
+The status section said *"P0 (charter) complete … `01_reliability_baseline` onward have
+not started implementation yet."* All five implementation phases were finished, pushed,
+and had produced a 2,139-line audit report over all 95 real assets. This was the most
+damaging stale text anywhere in the program: a reader who opened this repo was told, in
+the one section they would read, that nothing had been built.
+
+Rewritten to state what the engine actually produced — the pooled Weibull-AFT fit and the
+farm-level confound found and corrected, the cited cost basis, the cost-of-being-wrong
+figures (EUR5,180 per asset, EUR493,802 fleet-wide with its 90% interval), the 2-of-95
+versus 44-of-95 allocation gap presented as the finding rather than a discrepancy, and
+the audit report. Every figure was re-read out of `NUMBERS.md`'s own columns before being
+quoted, and the repair-cost bullet now carries its citation and says plainly that those
+numbers are `cited-external`, not measured here.
+
+**Two further staleness problems fixed in the same pass.** The Stack and Hardware
+sections both still named **Qwen 2.5 14B Q4** as the reference model. The repo owner
+asked for `mistral` specifically, and `mistral` is what actually produced every narrative
+in `AUDIT_REPORT.md` on both machines. Corrected, with the measured per-call latencies
+(~5s warm on the workstation, ~48s on the laptop, ~90s cold) in place of a VRAM-fit claim
+that was never measured.
+
+**Not changed, deliberately:** `CLAUDE.md` line 87 cross-references the README's old
+"Ollama (Qwen 2.5 14B Q4)" wording and is now stale as a result. `CLAUDE.md` carries its
+own "do not modify without explicit instruction" rule, so it is flagged for the repo
+owner rather than edited here. `docs/adr/005` also mentions Qwen, but only as the example
+of a reference model one might switch away from — which is what happened, so the ADR
+reads correctly as the historical record it is meant to be.
